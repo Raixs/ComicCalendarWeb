@@ -91,6 +91,97 @@ body {
     color: var(--yellow-400) !important;
 }
 
+/* Botón hamburguesa */
+.navbar-toggler {
+    border-color: rgba(255, 255, 255, 0.28);
+    border-radius: 0.45rem;
+}
+
+.navbar-toggler:focus {
+    box-shadow: 0 0 0 0.2rem rgba(246, 200, 71, 0.55);
+}
+
+/*
+ * Navegación móvil (por debajo del breakpoint lg de Bootstrap). En escritorio
+ * no cambia nada: el menú desplegado pasa a ser una lista a ancho completo,
+ * alineada a la izquierda y con zonas táctiles de 48px.
+ */
+@media (max-width: 991.98px) {
+    /* Iconos sociales pegados al botón hamburguesa, con zona táctil amplia */
+    .navbar-social {
+        gap: 0 !important;
+        margin-right: 0.25rem;
+        margin-left: auto;
+    }
+
+    .navbar-social a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 0.45rem;
+    }
+
+    .navbar-collapse {
+        margin-top: 0.75rem;
+        padding-top: 0.5rem;
+        padding-bottom: 0.75rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* Anula align-items-center del HTML (lleva !important) */
+    .navbar-collapse .navbar-nav {
+        align-items: stretch !important;
+        gap: 0.15rem;
+    }
+
+    .navbar-collapse .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 48px;
+        padding: 0.5rem 0.85rem;
+        border-left: 3px solid transparent;
+        font-size: 1.05rem;
+    }
+
+    .navbar-collapse .nav-link i {
+        width: 1.25rem;
+        text-align: center;
+    }
+
+    /* Página actual: barra amarilla a la izquierda */
+    .navbar-collapse .nav-link.active {
+        border-left-color: var(--yellow-400);
+    }
+
+    /* "Subir evento" (solo con sesión iniciada) a ancho completo */
+    .navbar-collapse #upload-item {
+        margin-top: 0.5rem;
+    }
+
+    .navbar-collapse #upload-item .btn {
+        width: 100%;
+        min-height: 48px;
+    }
+}
+
+/*
+ * Móviles muy estrechos (320px): se reduce el logo para que logo, iconos y
+ * hamburguesa quepan en una sola fila. !important para ganar al height inline.
+ */
+@media (max-width: 359.98px) {
+    .navbar-brand {
+        margin-right: 0.5rem;
+    }
+
+    .navbar-brand img {
+        width: 140px;
+        height: auto !important;
+    }
+}
+
 /*
  * Encabezado principal. El HTML usa bg-light (con !important): el selector
  * lleva la clase para ganarle en especificidad.
