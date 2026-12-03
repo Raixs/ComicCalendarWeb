@@ -110,8 +110,65 @@ export class EventsAPI {
 /**
  * Gestor de eventos - Business Logic
  */
+const EVENTS_CACHE_KEY = 'events_cache';
+
+/**
+ * Caché en localStorage de la última lista de eventos inicial
+ */
+export class EventsCache {
+    static load() {
+        try {
+            const raw = localStorage.getItem(EVENTS_CACHE_KEY);
+            if (!raw) return null;
+            const data = JSON.parse(raw);
+            return Array.isArray(data?.events) && data.events.length > 0 ? data : null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    static save(data) {
+        try {
+            localStorage.setItem(EVENTS_CACHE_KEY, JSON.stringify({
+                events: data.events,
+                total: data.total,
+                last_updated: data.last_updated,
+                saved_at: Date.now()
+            }));
+        } catch (error) {
+            // localStorage lleno o bloqueado: la caché es opcional
+        }
+    }
+}
+
 export class EventsManager {
-    static async loadEvents() {
+    /**
+     * Lanza la petición de la lista inicial de eventos sin esperar a nada más.
+     * Devuelve la promesa para que loadEvents() la consuma cuando la app esté lista.
+     */
+    static prefetchEvents() {
+        const request = EventsAPI.fetchEvents();
+        // Evitar "unhandled rejection" si falla antes de que alguien la espere;
+        // quien haga await de `request` seguirá recibiendo el error.
+        request.catch(() => {});
+        return request;
+    }
+
+    /**
+     * Pinta al instante los últimos eventos guardados. Devuelve true si había caché.
+     */
+    static renderCachedEvents() {
+        const cached = EventsCache.load();
+        if (!cached) return false;
+
+        console.log(`⚡ Mostrando ${cached.events.length} eventos desde caché`);
+        APP_STATE.totalEvents = cached.total;
+        LastUpdatedManager.update(cached.last_updated);
+        EventsRenderer.displayEvents(cached.events);
+        return true;
+    }
+
+    static async loadEvents({ request = null, showLoader = true } = {}) {
         console.log('📅 Cargando eventos...');
 
         // Prevenir múltiples cargas concurrentes
@@ -123,9 +180,9 @@ export class EventsManager {
         APP_STATE.isEventsLoading = true;
 
         try {
-            LoadingManager.show();
+            if (showLoader) LoadingManager.show();
 
-            const data = await EventsAPI.fetchEvents();
+            const data = await (request ?? EventsAPI.fetchEvents());
             const events = data.events;
             APP_STATE.totalEvents = data.total;
 
@@ -133,6 +190,11 @@ export class EventsManager {
 
             EventsRenderer.displayEvents(events);
             LoadingManager.hide();
+
+            // Guardar sólo la lista inicial (sin paginar) para el próximo arranque
+            if (APP_STATE.offset === 0 && Array.isArray(events)) {
+                EventsCache.save(data);
+            }
 
             // Ocultar paginación en carga inicial
             document.querySelector(CONFIG.SELECTORS.PAGINATION_INFO).style.display = 'none';
@@ -336,7 +398,7 @@ export class EventsRenderer {
         const shareBtn = eventCard.querySelector('.share-event-btn');
         shareBtn?.addEventListener('click', (e) => {
             e.stopPropagation();
-            window.shareEvent(event);
+            window.shareEvent?.(event);
         });
 
         // Botones de administración
@@ -366,6 +428,9 @@ export class EventsRenderer {
     }
 
     static showEventDetails(event) {
+        // Las tarjetas desde caché se pintan antes de inyectar los modales
+        if (!document.getElementById(CONFIG.MODAL_IDS.EVENT_DETAILS)) return;
+
         // Preparar datos del evento
         const startTimeFormatted = DateUtils.formatTime(event.start_date);
         const endTimeFormatted = DateUtils.formatTime(event.end_date);
