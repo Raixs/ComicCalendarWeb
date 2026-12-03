@@ -26,8 +26,17 @@ class ComicCalendarApp {
         try {
             console.log('Inicializando Comic Calendar App...');
 
-            // Cargar modales esenciales
-            await this.loadEssentialModals();
+            // Lanzar la petición de eventos antes que nada: es la más lenta y no depende de nada
+            const eventsRequest = EventsManager.prefetchEvents();
+
+            // Pintar al instante los últimos eventos guardados (si los hay) mientras llega la respuesta
+            const hasCachedEvents = EventsManager.renderCachedEvents();
+
+            // Modales y validación del token en paralelo con la petición de eventos
+            await Promise.all([
+                this.loadEssentialModals(),
+                AuthManager.checkAuthentication()
+            ]);
 
             // Inicializar servicios de terceros
             ServicesInitializer.initializeAll();
@@ -35,11 +44,8 @@ class ComicCalendarApp {
             // Configurar event listeners
             this.setupEventListeners();
 
-            // Verificar autenticación
-            await AuthManager.checkAuthentication();
-
-            // Cargar eventos iniciales
-            await EventsManager.loadEvents();
+            // Pintar los eventos frescos (ya con el estado de autenticación resuelto)
+            await EventsManager.loadEvents({ request: eventsRequest, showLoader: !hasCachedEvents });
 
             // Comprobar si hay un ID de evento en la URL
             await this.handleURLEventId();
@@ -72,14 +78,26 @@ class ComicCalendarApp {
             'graphs'
         ];
 
-        for (const modalName of modalsToLoad) {
-            try {
-                await ModalManager.injectModal(modalName);
-                console.log(`✅ Modal ${modalName} cargado correctamente`);
-            } catch (error) {
-                console.warn(`⚠️ No se pudo cargar el modal ${modalName}:`, error);
-            }
+        // Descargar todas las plantillas en paralelo e insertarlas en orden
+        const templates = await Promise.all(
+            modalsToLoad.map(modalName => ModalManager.loadModalTemplate(modalName))
+        );
+
+        let container = document.getElementById('modal-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'modal-container';
+            document.body.appendChild(container);
         }
+
+        templates.forEach((template, i) => {
+            if (template) {
+                container.insertAdjacentHTML('beforeend', template);
+                console.log(`✅ Modal ${modalsToLoad[i]} cargado correctamente`);
+            } else {
+                console.warn(`⚠️ No se pudo cargar el modal ${modalsToLoad[i]}`);
+            }
+        });
     }
 
     /**
