@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+# Fragmentos HTML de los modales: no son páginas completas
+Disallow: /templates/
+
+Sitemap: https://comicplan.com/sitemap.xml

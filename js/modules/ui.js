@@ -99,7 +99,7 @@ export class PaginationManager {
 export class MetaManager {
     static updateForEvent(event) {
         // Cambiar título de la página
-        document.title = `${event.summary} | Eventos Comic`;
+        document.title = `${event.summary} | ComicPlan`;
 
         // Actualizar meta descripción
         this.updateMetaTag('name', 'description', 
@@ -123,9 +123,9 @@ export class MetaManager {
     }
 
     static resetMeta() {
-        document.title = 'Eventos de Cómic en España';
-        this.updateMetaTag('name', 'description', 
-            'Encuentra y busca eventos de cómics en España. Descubre los eventos más recientes y sus detalles, incluyendo fecha, provincia, dirección y descripción.');
+        document.title = 'Calendario de eventos de cómic en España | ComicPlan';
+        this.updateMetaTag('name', 'description',
+            'Calendario actualizado de ferias, convenciones, firmas y exposiciones de cómic en España. Busca eventos por provincia, mes o tipo y añádelos a tu calendario.');
     }
 }
 
