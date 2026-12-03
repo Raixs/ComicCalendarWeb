@@ -5,12 +5,72 @@
     <!-- Metadatos y enlaces a estilos -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Eventos de Cómic en España</title>
+    <title>Calendario de eventos de cómic en España | ComicPlan</title>
     <!-- Abrir conexión (DNS + TLS) con la API cuanto antes -->
     <link rel="preconnect" href="https://api.comicplan.com" crossorigin>
     <link rel="dns-prefetch" href="https://api.comicplan.com">
     <meta name="description"
-        content="Encuentra y busca eventos de cómics en España. Descubre los eventos más recientes y sus detalles, incluyendo fecha, provincia, dirección y descripción.">
+        content="Calendario actualizado de ferias, convenciones, firmas y exposiciones de cómic en España. Busca eventos por provincia, mes o tipo y añádelos a tu calendario.">
+    <link rel="canonical" href="https://comicplan.com/">
+
+    <!-- Open Graph (WhatsApp, Telegram, Facebook, LinkedIn...) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ComicPlan">
+    <meta property="og:locale" content="es_ES">
+    <meta property="og:url" content="https://comicplan.com/">
+    <meta property="og:title" content="Calendario de eventos de cómic en España | ComicPlan">
+    <meta property="og:description"
+        content="Ferias, convenciones, firmas y exposiciones de cómic en toda España. Busca por provincia, mes o tipo de evento.">
+    <meta property="og:image" content="https://comicplan.com/images/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ComicPlan: calendario de eventos de cómic en España">
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Calendario de eventos de cómic en España | ComicPlan">
+    <meta name="twitter:description"
+        content="Ferias, convenciones, firmas y exposiciones de cómic en toda España. Busca por provincia, mes o tipo de evento.">
+    <meta name="twitter:image" content="https://comicplan.com/images/og-image.png">
+    <meta name="twitter:image:alt" content="ComicPlan: calendario de eventos de cómic en España">
+
+    <!-- Datos estructurados -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "@id": "https://comicplan.com/#website",
+                "url": "https://comicplan.com/",
+                "name": "ComicPlan",
+                "alternateName": "Calendario de eventos de cómic en España",
+                "description": "Calendario actualizado de ferias, convenciones, firmas y exposiciones de cómic en España.",
+                "inLanguage": "es-ES",
+                "publisher": { "@id": "https://comicplan.com/#organization" }
+            },
+            {
+                "@type": "Organization",
+                "@id": "https://comicplan.com/#organization",
+                "name": "ComicPlan",
+                "url": "https://comicplan.com/",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://comicplan.com/images/icons/web-app-manifest-512x512.png",
+                    "width": 512,
+                    "height": 512
+                },
+                "email": "contacto@comicplan.com",
+                "sameAs": [
+                    "https://www.instagram.com/comicplan",
+                    "https://blog.comicplan.com/",
+                    "https://t.me/eventoscomic_bot"
+                ]
+            }
+        ]
+    }
+    </script>
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Google Fonts -->
