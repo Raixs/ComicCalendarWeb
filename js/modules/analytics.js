@@ -1,5 +1,6 @@
 // Módulo de Google Analytics y gestión de cookies
 import { CONFIG, APP_STATE } from '../config.js';
+import { logger } from './logger.js';
 
 export class AnalyticsManager {
     static TRACKING_ID = 'G-WX8H3NJBFL';
@@ -15,7 +16,7 @@ export class AnalyticsManager {
         APP_STATE.modules.analytics = true;
         try {
             await this.loadGoogleAnalytics();
-            console.log('✅ Google Analytics inicializado correctamente');
+            logger.debug('✅ Google Analytics inicializado correctamente');
         } catch (error) {
             APP_STATE.modules.analytics = false;
             console.error('❌ Error inicializando Google Analytics:', error);
@@ -56,7 +57,7 @@ export class AnalyticsManager {
     }
 
     static enableAnalytics() {
-        console.log("Cookies analíticas activadas.");
+        logger.debug("Cookies analíticas activadas.");
         this.initialize();
     }
 
@@ -67,8 +68,8 @@ export class AnalyticsManager {
     }
 
     static trackPageView(pagePath) {
-        if (typeof gtag !== 'undefined') {
-            gtag('config', this.TRACKING_ID, {
+        if (typeof window.gtag !== 'undefined') {
+            window.gtag('config', this.TRACKING_ID, {
                 page_path: pagePath
             });
         }

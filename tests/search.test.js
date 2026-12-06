@@ -1,0 +1,69 @@
+// Pruebas de la construcción de consultas de búsqueda, con un formulario simulado.
+import { describe, it, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+const fields = {};
+globalThis.document = {
+    getElementById: (id) => (id in fields ? fields[id] : null)
+};
+
+const { SearchManager } = await import('../js/modules/search.js');
+const { APP_STATE } = await import('../js/config.js');
+
+function setForm(values) {
+    for (const key of Object.keys(fields)) delete fields[key];
+    for (const [id, value] of Object.entries(values)) {
+        fields[id] = typeof value === 'boolean' ? { checked: value } : { value };
+    }
+}
+
+describe('SearchManager.buildQueryParams', () => {
+    beforeEach((t) => {
+        APP_STATE.offset = 0;
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 6, 12, 0, 0) });
+    });
+
+    it('sin fechas busca desde hoy', () => {
+        setForm({ province: 'Madrid' });
+        const { query, filters, searchCriteria } = SearchManager.buildQueryParams();
+        assert.equal(filters, 'start_date=2026-12-06&province=Madrid');
+        assert.equal(query, '?limit=21&offset=0&start_date=2026-12-06&province=Madrid');
+        assert.equal(searchCriteria.upcomingOnly, true);
+    });
+
+    it('"Incluir eventos pasados" quita el filtro de fecha', () => {
+        setForm({ province: 'Madrid', 'include-past': true });
+        const { filters, searchCriteria } = SearchManager.buildQueryParams();
+        assert.equal(filters, 'province=Madrid');
+        assert.equal(searchCriteria.upcomingOnly, false);
+    });
+
+    it('con un año no se fuerza "desde hoy"', () => {
+        setForm({ year: '2024' });
+        const { filters, searchCriteria } = SearchManager.buildQueryParams();
+        assert.equal(filters, 'start_date=2024-01-01&end_date=2024-12-31');
+        assert.equal(searchCriteria.upcomingOnly, false);
+    });
+
+    it('codifica y recorta los textos', () => {
+        setForm({ 'event-name': '  Salón del Cómic  ', 'adv-city': 'A Coruña' });
+        const params = new URLSearchParams(SearchManager.buildQueryParams().filters);
+        assert.equal(params.get('summary'), 'Salón del Cómic');
+        assert.equal(params.get('city'), 'A Coruña');
+    });
+
+    it('usa el offset indicado', () => {
+        setForm({});
+        assert.match(SearchManager.buildQueryParams(42).query, /^\?limit=21&offset=42&/);
+    });
+});
+
+describe('SearchManager.buildPageQuery', () => {
+    it('añade los filtros a la paginación', () => {
+        assert.equal(SearchManager.buildPageQuery('province=Madrid', 21), '?limit=21&offset=21&province=Madrid');
+    });
+
+    it('sin filtros', () => {
+        assert.equal(SearchManager.buildPageQuery('', 0), '?limit=21&offset=0');
+    });
+});

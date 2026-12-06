@@ -30,8 +30,29 @@ El frontend de **Comic Calendar** proporciona las siguientes funcionalidades:
 
 - **HTML**: Estructura de la página.
 - **CSS**: Estilos y diseño visual.
-- **Bootstrap 4**: Framework CSS para un diseño responsivo.
-- **JavaScript Vanilla**: Manejo de la lógica de la aplicación.
+- **Bootstrap 5**: Framework CSS para un diseño responsivo.
+- **JavaScript Vanilla** (módulos ES): Manejo de la lógica de la aplicación.
+
+## Desarrollo
+
+La web es estática: no necesita build. Para verla en local, sirve la carpeta con cualquier servidor, por ejemplo:
+
+```bash
+python3 -m http.server 8765
+```
+
+En `localhost` se muestran en la consola las trazas de depuración (`logger.debug`); en producción se pueden activar añadiendo `?debug` a la URL.
+
+Lint y pruebas (Node 22):
+
+```bash
+npm ci
+npm run lint
+npm test          # pruebas con la zona horaria del equipo
+npm run test:tz   # pruebas en Madrid, Canarias, México y Tokio (lo que ejecuta la CI)
+```
+
+La CI (`.github/workflows/ci.yml`) ejecuta ESLint y las pruebas en cada pull request.
 
 ## Uso
 
@@ -44,7 +65,10 @@ El frontend de **Comic Calendar** proporciona las siguientes funcionalidades:
 
 - **`index.html`**: La página principal que contiene la estructura de la aplicación.
 - **`styles.css`**: Archivo de estilos para la página.
-- **`script.js`**: Lógica de la aplicación escrita en JavaScript.
+- **`js/app.js`**: Punto de entrada de la aplicación.
+- **`js/modules/`**: Módulos de la aplicación (eventos, búsqueda, modales, autenticación, analítica, utilidades).
+- **`templates/modals/`**: Plantillas HTML de los modales, que se cargan al arrancar.
+- **`tests/`**: Pruebas con el ejecutor de pruebas de Node (`node:test`).
 - **`README.md`**: Documentación del proyecto.
 
 ## Contribuciones

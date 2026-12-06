@@ -2,8 +2,9 @@
 import { CONFIG, APP_STATE } from '../config.js';
 import { EventsAPI, EventsRenderer } from './events.js';
 import { AlertManager, LoadingManager } from './ui.js';
-import { DateUtils, URLUtils } from './utils.js';
+import { DateUtils } from './utils.js';
 import { provincesData } from './provinces-data.js';
+import { logger } from './logger.js';
 
 /**
  * Gestor de búsqueda de eventos
@@ -32,7 +33,9 @@ export class SearchManager {
         const year = document.getElementById('year')?.value.trim() || '';
         const includePast = document.getElementById('include-past')?.checked || false;
 
-        let { startDateQuery, endDateQuery } = DateUtils.constructDateQuery(year, month, startDate, endDate);
+        const dateRange = DateUtils.constructDateQuery(year, month, startDate, endDate);
+        let startDateQuery = dateRange.startDateQuery;
+        const endDateQuery = dateRange.endDateQuery;
 
         const upcomingOnly = !startDateQuery && !endDateQuery && !includePast;
         if (upcomingOnly) {
@@ -73,7 +76,7 @@ export class SearchManager {
     static searchEvents() {
         // Prevenir múltiples búsquedas concurrentes
         if (APP_STATE.isSearchInFlight) {
-            console.log('⚠️ Ya se está ejecutando una búsqueda, saltando búsqueda duplicada');
+            logger.debug('⚠️ Ya se está ejecutando una búsqueda, saltando búsqueda duplicada');
             return;
         }
 
@@ -91,7 +94,7 @@ export class SearchManager {
                 const dateString = searchCriteria.upcomingOnly
                     ? 'próximos eventos (desde hoy)'
                     : `${searchCriteria.startDateQuery || 'Cualquier fecha de inicio'} a ${searchCriteria.endDateQuery || 'Cualquier fecha de fin'}`;
-                let searchCriteriaString = `
+                const searchCriteriaString = `
                     Fecha: ${dateString}, 
                     Provincia: ${searchCriteria.province}, 
                     Comunidad: ${searchCriteria.community}, 
@@ -230,11 +233,6 @@ export class SearchEventHandlers {
         if (loadMoreButton) {
             loadMoreButton.addEventListener('click', this.handleLoadMoreEvents);
         }
-
-        // Exponer funciones globalmente para compatibilidad con HTML inline
-        window.searchEvents = this.handleSearchEvents;
-        window.loadMoreEvents = this.handleLoadMoreEvents;
-        window.toggleAdvancedSearch = this.handleToggleAdvancedSearch;
 
         APP_STATE.modules.searchEventHandlers = true;
     }

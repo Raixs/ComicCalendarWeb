@@ -1,9 +1,9 @@
 // Módulo de gestión de modales
 import { CONFIG, APP_STATE } from '../config.js';
 import { EventsManager } from './events.js';
-import { AuthManager } from './auth.js';
 import { AlertManager } from './ui.js';
 import { DateUtils } from './utils.js';
+import { logger } from './logger.js';
 
 /**
  * Gestor de modales
@@ -57,7 +57,7 @@ export class ModalManager {
      * Limpia el estado de todos los modales y backdrops
      */
     static cleanupModalState() {
-        console.log('🧹 Limpiando estado global de modales...');
+        logger.debug('🧹 Limpiando estado global de modales...');
         
         // Limpiar clases y estilos del body
         document.body.classList.remove('modal-open');
@@ -67,7 +67,7 @@ export class ModalManager {
         // Eliminar todos los backdrops residuales
         const backdrops = document.querySelectorAll('.modal-backdrop');
         backdrops.forEach(backdrop => {
-            console.log('🗑️ Eliminando backdrop residual');
+            logger.debug('🗑️ Eliminando backdrop residual');
             backdrop.remove();
         });
         
@@ -78,7 +78,7 @@ export class ModalManager {
             modal.style.display = 'none';
         });
         
-        console.log('✅ Estado de modales limpiado');
+        logger.debug('✅ Estado de modales limpiado');
     }
 }
 
@@ -309,7 +309,7 @@ export class ModalEventHandlers {
         if (eventDetailsModal) {
             // Listener para cuando se cierra el modal
             eventDetailsModal.addEventListener('hidden.bs.modal', function () {
-                console.log('🔄 Modal cerrado - limpiando estado...');
+                logger.debug('🔄 Modal cerrado - limpiando estado...');
                 
                 // Restablecer URL cuando se cierra el modal
                 history.replaceState(null, '', window.location.pathname);
@@ -322,7 +322,7 @@ export class ModalEventHandlers {
 
             // Listener adicional para casos donde el modal se oculta sin activar hidden.bs.modal
             eventDetailsModal.addEventListener('hide.bs.modal', function () {
-                console.log('🔄 Modal ocultándose...');
+                logger.debug('🔄 Modal ocultándose...');
             });
         }
 
@@ -339,17 +339,7 @@ export class ModalEventHandlers {
             }
         });
 
-        // Exponer funciones globalmente para compatibilidad con HTML
-        window.editEvent = this.handleEditEvent;
-        window.updateEvent = this.handleUpdateEvent;
-        window.uploadEvent = this.handleUploadEvent;
-        window.confirmDeleteEvent = this.handleConfirmDeleteEvent;
-        window.deleteEvent = this.handleDeleteEvent;
-        
-        // Exponer helpers de transición de modales
-        window.openModalWithDelay = this.openModalWithDelay;
-        window.transitionBetweenModals = this.transitionBetweenModals;
-        
+        // Las funciones globales que usan las plantillas se exponen en app.js (exposeGlobalFunctions)
         APP_STATE.modules.modalEventHandlers = true;
     }
 }
@@ -364,7 +354,7 @@ export class GraphsManager {
         const errorMessage = document.getElementById('error-message');
         let url = '';
 
-        console.log(`🎯 loadGraph() llamado con tipo: ${type}`);
+        logger.debug(`🎯 loadGraph() llamado con tipo: ${type}`);
 
         if (type === 'year') {
             const year = document.getElementById('year-select')?.value;
@@ -379,12 +369,12 @@ export class GraphsManager {
             url = `${CONFIG.GRAPHS_BASE_URL}/static/graphs/evolucion_tipos_eventos_comunidad.html`;
         }
 
-        console.log(`🔗 URL de gráfica generada: ${url}`);
+        logger.debug(`🔗 URL de gráfica generada: ${url}`);
 
         if (url) {
             fetch(url, { method: 'HEAD' })
                 .then(response => {
-                    console.log(`📊 Respuesta de gráfica: ${response.status} - ${response.ok ? 'OK' : 'ERROR'}`);
+                    logger.debug(`📊 Respuesta de gráfica: ${response.status} - ${response.ok ? 'OK' : 'ERROR'}`);
                     if (response.ok) {
                         frame.src = url;
                         frame.style.display = 'block';
@@ -416,9 +406,7 @@ export class GraphsManager {
         // Prevenir inicialización múltiple
         if (APP_STATE.modules.graphsManager) return;
         
-        // Exponer función globalmente
-        window.loadGraph = this.loadGraph;
-        
+        // window.loadGraph se expone en app.js (lo usan las plantillas con onclick)
         APP_STATE.modules.graphsManager = true;
     }
 }

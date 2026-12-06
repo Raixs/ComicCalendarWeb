@@ -1,6 +1,7 @@
 // Módulo de gestión de UI y alertas
 import { CONFIG } from '../config.js';
 import { DOMUtils } from './utils.js';
+import { logger } from './logger.js';
 
 /**
  * Gestor de alertas y notificaciones
@@ -66,34 +67,6 @@ export class LoadingManager {
 }
 
 /**
- * Gestor de paginación
- */
-export class PaginationManager {
-    static updateInfo(offset, limit, totalEvents, isSearching) {
-        const paginationInfo = document.querySelector(CONFIG.SELECTORS.PAGINATION_INFO);
-        if (!paginationInfo) return;
-
-        if (isSearching && totalEvents > 0) {
-            paginationInfo.textContent = `Mostrando ${Math.min(offset + limit, totalEvents)} de ${totalEvents} eventos`;
-            DOMUtils.show(paginationInfo);
-        } else {
-            DOMUtils.hide(paginationInfo);
-        }
-    }
-
-    static toggleLoadMoreButton(offset, limit, totalEvents, isSearching) {
-        const loadMoreButton = document.querySelector(CONFIG.SELECTORS.LOAD_MORE_BUTTON);
-        if (!loadMoreButton) return;
-
-        if (isSearching && totalEvents > offset + limit) {
-            DOMUtils.show(loadMoreButton);
-        } else {
-            DOMUtils.hide(loadMoreButton);
-        }
-    }
-}
-
-/**
  * Gestor de metadatos y SEO
  */
 export class MetaManager {
@@ -153,7 +126,7 @@ export class LastUpdatedManager {
  */
 export class NavigationManager {
     static updateAuthenticationUI(isAuthenticated) {
-        console.log(`🔄 Actualizando UI de autenticación: ${isAuthenticated ? 'autenticado' : 'no autenticado'}`);
+        logger.debug(`🔄 Actualizando UI de autenticación: ${isAuthenticated ? 'autenticado' : 'no autenticado'}`);
         
         const loginItem = document.getElementById('login-item');
         const logoutItem = document.getElementById('logout-item');
@@ -168,12 +141,12 @@ export class NavigationManager {
             DOMUtils.addClass(loginItem, CONFIG.CSS_CLASSES.HIDDEN);
             DOMUtils.removeClass(logoutItem, CONFIG.CSS_CLASSES.HIDDEN);
             DOMUtils.removeClass(uploadItem, CONFIG.CSS_CLASSES.HIDDEN);
-            console.log('✅ UI actualizada: mostrar logout y upload, ocultar login');
+            logger.debug('✅ UI actualizada: mostrar logout y upload, ocultar login');
         } else {
             DOMUtils.removeClass(loginItem, CONFIG.CSS_CLASSES.HIDDEN);
             DOMUtils.addClass(logoutItem, CONFIG.CSS_CLASSES.HIDDEN);
             DOMUtils.addClass(uploadItem, CONFIG.CSS_CLASSES.HIDDEN);
-            console.log('✅ UI actualizada: mostrar login, ocultar logout y upload');
+            logger.debug('✅ UI actualizada: mostrar login, ocultar logout y upload');
         }
     }
 }
@@ -221,7 +194,7 @@ export class ShareUtils {
             try {
                 await navigator.share(shareData);
             } catch (err) {
-                console.log('Error sharing:', err);
+                logger.debug('Error sharing:', err);
             }
         } else {
             // Fallback: copiar al portapapeles

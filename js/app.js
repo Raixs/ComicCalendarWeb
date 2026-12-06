@@ -2,12 +2,12 @@
 import { CONFIG, APP_STATE } from './config.js';
 import { AuthManager, AuthEventHandlers } from './modules/auth.js';
 import { EventsManager, EventsRenderer } from './modules/events.js';
-import { SearchEventHandlers, FilterUtils, ProvinceManager } from './modules/search.js';
+import { SearchEventHandlers, FilterUtils } from './modules/search.js';
 import { ModalEventHandlers, GraphsManager, ModalManager } from './modules/modals.js';
 import { ServicesInitializer } from './modules/analytics.js';
-import { AlertManager } from './modules/ui.js';
+import { AlertManager, ShareUtils } from './modules/ui.js';
 import { URLUtils } from './modules/utils.js';
-import { ShareUtils } from './modules/ui.js';
+import { logger } from './modules/logger.js';
 
 /**
  * Clase principal de la aplicación
@@ -24,7 +24,7 @@ class ComicCalendarApp {
         if (this.isInitialized) return;
 
         try {
-            console.log('Inicializando Comic Calendar App...');
+            logger.debug('Inicializando Comic Calendar App...');
 
             // Lanzar la petición de eventos antes que nada: es la más lenta y no depende de nada
             const eventsRequest = EventsManager.prefetchEvents();
@@ -51,7 +51,7 @@ class ComicCalendarApp {
             await this.handleURLEventId();
 
             this.isInitialized = true;
-            console.log('Comic Calendar App inicializada correctamente');
+            logger.debug('Comic Calendar App inicializada correctamente');
 
         } catch (error) {
             console.error('Error inicializando la aplicación:', error);
@@ -63,8 +63,6 @@ class ComicCalendarApp {
      * Cargar modales esenciales
      */
     async loadEssentialModals() {
-        const { ModalManager } = await import('./modules/modals.js');
-
         // Lista de todos los modales que se cargan al inicio
         const modalsToLoad = [
             'login',
@@ -93,7 +91,7 @@ class ComicCalendarApp {
         templates.forEach((template, i) => {
             if (template) {
                 container.insertAdjacentHTML('beforeend', template);
-                console.log(`✅ Modal ${modalsToLoad[i]} cargado correctamente`);
+                logger.debug(`✅ Modal ${modalsToLoad[i]} cargado correctamente`);
             } else {
                 console.warn(`⚠️ No se pudo cargar el modal ${modalsToLoad[i]}`);
             }
@@ -178,38 +176,21 @@ class ComicCalendarApp {
         // Funciones principales (usadas por search.js o para debugging)
         window.loadEvents = () => EventsManager.loadEvents();
 
-        // Funciones de eventos (usadas en botones de tarjetas generadas dinámicamente)
+        // Funciones de eventos (tarjetas generadas dinámicamente y onclick en templates/modals/delete-confirm.html)
         window.editEvent = (eventId) => ModalEventHandlers.handleEditEvent(eventId);
-        window.updateEvent = (event) => ModalEventHandlers.handleUpdateEvent(event);
-        window.uploadEvent = (event) => ModalEventHandlers.handleUploadEvent(event);
         window.confirmDeleteEvent = (eventId) => ModalEventHandlers.handleConfirmDeleteEvent(eventId);
         window.deleteEvent = () => ModalEventHandlers.handleDeleteEvent();
-
-        // Funciones de autenticación
-        window.login = (event) => AuthEventHandlers.handleLogin(event);
-        // window.logout eliminado, ahora se maneja con event listener
 
         // Funciones de utilidad (usadas en tarjetas)
         window.shareEvent = (event) => ShareUtils.shareEvent(event);
         window.getDirections = (event) => ShareUtils.getDirections(event);
 
-        // Funciones de gráficas
+        // Funciones de gráficas (usadas con onclick en templates/modals/graphs.html)
         window.loadGraph = (type) => GraphsManager.loadGraph(type);
-
-        // Función para obtener evento por ID (utility)
-        window.fetchEventById = (eventId) => EventsManager.loadEventById(eventId);
-
-        // Función de limpieza de modales (utility)
-        window.cleanupModals = () => ModalManager.cleanupModalState();
 
         // Estado de la aplicación accesible globalmente para debugging
         window.APP_STATE = APP_STATE;
         window.CONFIG = CONFIG;
-
-        // Exponer gestores para auth.js y otros módulos que puedan necesitarlos
-        if (!window.ComicCalendarApp) window.ComicCalendarApp = {};
-        window.ComicCalendarApp.ProvinceManager = ProvinceManager;
-        window.ComicCalendarApp.EventsManager = EventsManager;
     }
 
     /**
@@ -239,7 +220,7 @@ class ComicCalendarApp {
 function initializeApp() {
     // Prevenir múltiples inicializaciones
     if (window.ComicCalendarApp && window.ComicCalendarApp.isInitialized) {
-        console.log('⚠️ App ya inicializada, saltando inicialización duplicada');
+        logger.debug('⚠️ App ya inicializada, saltando inicialización duplicada');
         return;
     }
 
