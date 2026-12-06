@@ -94,13 +94,13 @@ export class SearchManager {
                 const dateString = searchCriteria.upcomingOnly
                     ? 'próximos eventos (desde hoy)'
                     : `${searchCriteria.startDateQuery || 'Cualquier fecha de inicio'} a ${searchCriteria.endDateQuery || 'Cualquier fecha de fin'}`;
-                const searchCriteriaString = `
-                    Fecha: ${dateString}, 
-                    Provincia: ${searchCriteria.province}, 
-                    Comunidad: ${searchCriteria.community}, 
-                    Ciudad: ${searchCriteria.city}, 
-                    Tipo: ${searchCriteria.type}
-                `;
+                const searchCriteriaString = [
+                    `Fecha: ${dateString}`,
+                    `Provincia: ${searchCriteria.province}`,
+                    `Comunidad: ${searchCriteria.community}`,
+                    `Ciudad: ${searchCriteria.city}`,
+                    `Tipo: ${searchCriteria.type}`
+                ].join(', ');
 
                 // A partir de aquí se muestran resultados de búsqueda (afecta a "Mostrar más")
                 APP_STATE.isSearching = true;
@@ -108,15 +108,16 @@ export class SearchManager {
                 if (data.detail) {
                     EventsRenderer.displayNoResults(data.detail);
                     APP_STATE.totalEvents = 0;
-                    const pastHint = searchCriteria.upcomingOnly
-                        ? '<br><br>Solo se han buscado eventos desde hoy. Para ver eventos pasados, marca «Incluir eventos pasados» en Opciones avanzadas o indica un año o unas fechas.'
-                        : '';
-                    AlertManager.warning(`No encontramos eventos para: \n\n${searchCriteriaString}${pastHint}`, 0);
+                    const message = [`No encontramos eventos para: ${searchCriteriaString}`];
+                    if (searchCriteria.upcomingOnly) {
+                        message.push('Solo se han buscado eventos desde hoy. Para ver eventos pasados, marca «Incluir eventos pasados» en Opciones avanzadas o indica un año o unas fechas.');
+                    }
+                    AlertManager.warning(message, 0);
                 } else {
                     const events = data.events;
                     APP_STATE.totalEvents = data.total;
 
-                    AlertManager.success(`¡Listo! Encontramos ${APP_STATE.totalEvents} evento(s) para: \n\n${searchCriteriaString}`, 7000);
+                    AlertManager.success(`¡Listo! Encontramos ${APP_STATE.totalEvents} evento(s) para: ${searchCriteriaString}`, 7000);
                     EventsRenderer.displayEvents(events);
                 }
 
