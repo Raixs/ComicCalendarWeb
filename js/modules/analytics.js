@@ -4,23 +4,20 @@ import { CONFIG, APP_STATE } from '../config.js';
 export class AnalyticsManager {
     static TRACKING_ID = 'G-WX8H3NJBFL';
 
+    /**
+     * Carga Google Analytics solo si el usuario ha aceptado las cookies analíticas.
+     * Sin consentimiento no se descarga el script ni se envía nada a Google.
+     */
     static async initialize() {
         if (APP_STATE.modules.analytics) return;
+        if (CookieConsentManager.getConsent() !== 'all') return;
 
+        APP_STATE.modules.analytics = true;
         try {
-            // Cargar script de Google Analytics dinámicamente
             await this.loadGoogleAnalytics();
-            
-            // Configurar consentimiento inicial
-            if (typeof window.gtag !== 'undefined') {
-                window.gtag('consent', 'default', {
-                    'analytics_storage': 'denied'
-                });
-            }
-            
-            APP_STATE.modules.analytics = true;
             console.log('✅ Google Analytics inicializado correctamente');
         } catch (error) {
+            APP_STATE.modules.analytics = false;
             console.error('❌ Error inicializando Google Analytics:', error);
         }
     }
@@ -29,13 +26,20 @@ export class AnalyticsManager {
         return new Promise((resolve, reject) => {
             // Crear dataLayer si no existe
             window.dataLayer = window.dataLayer || [];
-            
+
             // Crear función gtag si no existe
             window.gtag = window.gtag || function() {
                 window.dataLayer.push(arguments);
             };
-            
-            // Configurar gtag con fecha actual
+
+            // El consentimiento tiene que fijarse ANTES de 'js' y 'config':
+            // gtag procesa los comandos en orden.
+            window.gtag('consent', 'default', {
+                analytics_storage: 'granted',
+                ad_storage: 'denied',
+                ad_user_data: 'denied',
+                ad_personalization: 'denied'
+            });
             window.gtag('js', new Date());
             window.gtag('config', this.TRACKING_ID);
 
@@ -43,21 +47,17 @@ export class AnalyticsManager {
             const script = document.createElement('script');
             script.async = true;
             script.src = `https://www.googletagmanager.com/gtag/js?id=${this.TRACKING_ID}`;
-            
+
             script.onload = () => resolve();
             script.onerror = () => reject(new Error('Error cargando Google Analytics'));
-            
+
             document.head.appendChild(script);
         });
     }
 
     static enableAnalytics() {
-        if (typeof window.gtag !== 'undefined') {
-            console.log("Cookies analíticas activadas.");
-            window.gtag('consent', 'update', {
-                'analytics_storage': 'granted'
-            });
-        }
+        console.log("Cookies analíticas activadas.");
+        this.initialize();
     }
 
     static trackEvent(eventName, parameters = {}) {
@@ -79,15 +79,18 @@ export class AnalyticsManager {
  * Gestor de consentimiento de cookies
  */
 export class CookieConsentManager {
+    static getConsent() {
+        try {
+            return localStorage.getItem("cookieConsent");
+        } catch (error) {
+            return null;
+        }
+    }
+
     static initialize() {
-        // Verificar si ya se aceptaron las cookies
-        if (!localStorage.getItem("cookieConsent")) {
+        // Si aún no ha elegido, preguntar. Si ya eligió "all", AnalyticsManager.initialize() carga GA.
+        if (!this.getConsent()) {
             this.showConsentModal();
-        } else {
-            const consentType = localStorage.getItem("cookieConsent");
-            if (consentType === "all") {
-                AnalyticsManager.enableAnalytics();
-            }
         }
     }
 

@@ -15,13 +15,22 @@ export class DateUtils {
         return { startDate, endDate };
     }
 
+    static todayISO() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
     static constructDateQuery(year, month, startDate, endDate) {
-        const currentYear = new Date().getFullYear();
+        const now = new Date();
         let startDateQuery = startDate;
         let endDateQuery = endDate;
 
-        if (month && !year) {
-            ({ startDate: startDateQuery, endDate: endDateQuery } = this.getMonthStartEnd(currentYear, month));
+        if (month && year) {
+            ({ startDate: startDateQuery, endDate: endDateQuery } = this.getMonthStartEnd(year, month));
+        } else if (month && !year) {
+            // Sin año: la próxima vez que llegue ese mes (si ya pasó este año, el que viene)
+            const targetYear = Number(month) < now.getMonth() + 1 ? now.getFullYear() + 1 : now.getFullYear();
+            ({ startDate: startDateQuery, endDate: endDateQuery } = this.getMonthStartEnd(targetYear, month));
         } else if (year && !month) {
             startDateQuery = `${year}-01-01`;
             endDateQuery = `${year}-12-31`;
@@ -56,24 +65,78 @@ export class DateUtils {
         return dateString ? dateString.split(' ')[0] : '';
     }
 
-    static formatDateToUTC(dateString) {
-        const date = new Date(dateString);
-        const year = date.getUTCFullYear();
-        const month = date.getUTCMonth();
-        const day = date.getUTCDate();
-        return { year, month, day };
+    static MONTH_NAMES = [
+        'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+        'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+    ];
+
+    /**
+     * Descompone "YYYY-MM-DD HH:MM:SS" (hora de Madrid) en sus partes, tal cual.
+     * No usa `new Date(string)`: eso interpreta la cadena en la zona horaria del
+     * navegador y desplazaba el día de los eventos que empiezan a las 00:00.
+     */
+    static parseDateTime(dateString) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(dateString || '');
+        if (!match) return null;
+        const [, year, month, day, hours = '00', minutes = '00', seconds = '00'] = match;
+        return {
+            year: Number(year),
+            month: Number(month) - 1, // 0-11
+            day: Number(day),
+            hours: Number(hours),
+            minutes: Number(minutes),
+            seconds: Number(seconds)
+        };
+    }
+
+    /**
+     * Corrige eventos de día completo importados con el fallo antiguo de la API:
+     * medianoche UTC pasada a hora de Madrid (01:00 / 02:00 en inicio y fin) y
+     * fecha de fin exclusiva (un día de más). Devuelve el evento tal cual si no aplica.
+     */
+    static normalizeEventDates(event) {
+        if (!event?.start_date || !event?.end_date) return event;
+
+        const start = this.parseDateTime(event.start_date);
+        const end = this.parseDateTime(event.end_date);
+        if (!start || !end) return event;
+
+        const sameTime = start.hours === end.hours && start.minutes === 0 && end.minutes === 0
+            && start.seconds === 0 && end.seconds === 0;
+        if (!sameTime || (start.hours !== 1 && start.hours !== 2)) return event;
+
+        const startUTC = Date.UTC(start.year, start.month, start.day);
+        const endUTC = Date.UTC(end.year, end.month, end.day);
+        if (endUTC <= startUTC) return event;
+
+        // Debe coincidir con el desfase de Madrid respecto a UTC ese día (+1 invierno, +2 verano)
+        const madridHour = Number(new Intl.DateTimeFormat('en-GB', {
+            timeZone: CONFIG.DATE_CONFIG.TIMEZONE, hour: '2-digit', hourCycle: 'h23'
+        }).format(new Date(startUTC)));
+        if (madridHour !== start.hours) return event;
+
+        const lastDay = new Date(endUTC - 24 * 60 * 60 * 1000);
+        const pad = (n) => String(n).padStart(2, '0');
+        const isoDay = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+
+        return {
+            ...event,
+            start_date: `${isoDay(start.year, start.month, start.day)} 00:00:00`,
+            end_date: `${isoDay(lastDay.getUTCFullYear(), lastDay.getUTCMonth(), lastDay.getUTCDate())} 23:59:59`
+        };
     }
 
     static formatEventDate(startDate, endDate) {
-        const start = this.formatDateToUTC(startDate);
-        const end = this.formatDateToUTC(endDate);
+        const start = this.parseDateTime(startDate);
+        const end = this.parseDateTime(endDate) || start;
+        if (!start) return '';
 
         const startDay = start.day;
-        const startMonth = new Date(Date.UTC(start.year, start.month)).toLocaleDateString(CONFIG.DATE_CONFIG.LOCALE, { month: 'long' });
+        const startMonth = this.MONTH_NAMES[start.month];
         const startYear = start.year;
 
         const endDay = end.day;
-        const endMonth = new Date(Date.UTC(end.year, end.month)).toLocaleDateString(CONFIG.DATE_CONFIG.LOCALE, { month: 'long' });
+        const endMonth = this.MONTH_NAMES[end.month];
         const endYear = end.year;
 
         if (startYear === endYear) {

@@ -10,39 +10,54 @@ import { provincesData } from './provinces-data.js';
  */
 export class SearchManager {
 
-    static buildQueryParams() {
-        const eventName = document.getElementById('event-name')?.value || '';
+    /**
+     * Lee los filtros del formulario y construye la consulta.
+     * Si no se indica ninguna fecha (ni mes, ni año, ni rango) y no se marca
+     * "Incluir eventos pasados", se buscan solo eventos desde hoy.
+     */
+    static buildQueryParams(offset = APP_STATE.offset) {
+        const eventName = document.getElementById('event-name')?.value.trim() || '';
         const month = document.getElementById('month')?.value || '';
 
         // Usar campos unificados - provincia siempre del campo básico
         const province = document.getElementById('province')?.value || '';
 
         // Campos específicos de búsqueda avanzada
-        const community = document.getElementById('adv-community')?.value || '';
-        const city = document.getElementById('adv-city')?.value || '';
-        const type = document.getElementById('adv-type')?.value || '';
+        const community = document.getElementById('adv-community')?.value.trim() || '';
+        const city = document.getElementById('adv-city')?.value.trim() || '';
+        const type = document.getElementById('adv-type')?.value.trim() || '';
 
         const startDate = document.getElementById('start-date')?.value || '';
         const endDate = document.getElementById('end-date')?.value || '';
-        const year = document.getElementById('year')?.value || '';
+        const year = document.getElementById('year')?.value.trim() || '';
+        const includePast = document.getElementById('include-past')?.checked || false;
 
-        const { startDateQuery, endDateQuery } = DateUtils.constructDateQuery(year, month, startDate, endDate);
+        let { startDateQuery, endDateQuery } = DateUtils.constructDateQuery(year, month, startDate, endDate);
 
-        let query = `?limit=${CONFIG.EVENTS_LIMIT}&offset=${APP_STATE.offset}`;
-        if (eventName) query += `&summary=${URLUtils.encodeForURL(eventName)}`;
-        if (startDateQuery) query += `&start_date=${startDateQuery}`;
-        if (endDateQuery) query += `&end_date=${endDateQuery}`;
-        if (province) query += `&province=${URLUtils.encodeForURL(province)}`;
-        if (community) query += `&community=${URLUtils.encodeForURL(community)}`;
-        if (city) query += `&city=${URLUtils.encodeForURL(city)}`;
-        if (type) query += `&type=${URLUtils.encodeForURL(type)}`;
+        const upcomingOnly = !startDateQuery && !endDateQuery && !includePast;
+        if (upcomingOnly) {
+            startDateQuery = DateUtils.todayISO();
+        }
+
+        const params = new URLSearchParams();
+        if (eventName) params.set('summary', eventName);
+        if (startDateQuery) params.set('start_date', startDateQuery);
+        if (endDateQuery) params.set('end_date', endDateQuery);
+        if (province) params.set('province', province);
+        if (community) params.set('community', community);
+        if (city) params.set('city', city);
+        if (type) params.set('type', type);
+
+        const filters = params.toString();
 
         return {
-            query,
+            filters,
+            query: this.buildPageQuery(filters, offset),
             searchCriteria: {
                 summary: eventName || 'Cualquier nombre',
                 startDateQuery,
                 endDateQuery,
+                upcomingOnly,
                 province: province || 'Cualquier provincia',
                 community: community || 'Cualquier comunidad',
                 city: city || 'Cualquier ciudad',
@@ -51,34 +66,49 @@ export class SearchManager {
         };
     }
 
+    static buildPageQuery(filters, offset) {
+        return `?limit=${CONFIG.EVENTS_LIMIT}&offset=${offset}${filters ? `&${filters}` : ''}`;
+    }
+
     static searchEvents() {
         // Prevenir múltiples búsquedas concurrentes
-        if (APP_STATE.isSearching) {
+        if (APP_STATE.isSearchInFlight) {
             console.log('⚠️ Ya se está ejecutando una búsqueda, saltando búsqueda duplicada');
             return;
         }
 
         APP_STATE.offset = 0; // Reiniciar offset en nueva búsqueda
-        APP_STATE.isSearching = true;
+        APP_STATE.isSearchInFlight = true;
 
-        const { query, searchCriteria } = this.buildQueryParams();
+        const { filters, query, searchCriteria } = this.buildQueryParams();
+        // "Mostrar más" debe paginar esta misma búsqueda aunque luego se toque el formulario
+        this.lastFilters = filters;
 
         try {
             LoadingManager.show();
 
             EventsAPI.fetchEvents(query).then(data => {
+                const dateString = searchCriteria.upcomingOnly
+                    ? 'próximos eventos (desde hoy)'
+                    : `${searchCriteria.startDateQuery || 'Cualquier fecha de inicio'} a ${searchCriteria.endDateQuery || 'Cualquier fecha de fin'}`;
                 let searchCriteriaString = `
-                    Fecha: ${searchCriteria.startDateQuery || 'Cualquier fecha de inicio'} a ${searchCriteria.endDateQuery || 'Cualquier fecha de fin'}, 
+                    Fecha: ${dateString}, 
                     Provincia: ${searchCriteria.province}, 
                     Comunidad: ${searchCriteria.community}, 
                     Ciudad: ${searchCriteria.city}, 
                     Tipo: ${searchCriteria.type}
                 `;
 
+                // A partir de aquí se muestran resultados de búsqueda (afecta a "Mostrar más")
+                APP_STATE.isSearching = true;
+
                 if (data.detail) {
                     EventsRenderer.displayNoResults(data.detail);
                     APP_STATE.totalEvents = 0;
-                    AlertManager.warning(`No encontramos eventos para: \n\n${searchCriteriaString}`, 0);
+                    const pastHint = searchCriteria.upcomingOnly
+                        ? '<br><br>Solo se han buscado eventos desde hoy. Para ver eventos pasados, marca «Incluir eventos pasados» en Opciones avanzadas o indica un año o unas fechas.'
+                        : '';
+                    AlertManager.warning(`No encontramos eventos para: \n\n${searchCriteriaString}${pastHint}`, 0);
                 } else {
                     const events = data.events;
                     APP_STATE.totalEvents = data.total;
@@ -96,13 +126,13 @@ export class SearchManager {
                 LoadingManager.hide();
                 AlertManager.error(`Ocurrió un error al buscar eventos: ${error.message}`);
             }).finally(() => {
-                APP_STATE.isSearching = false;
+                APP_STATE.isSearchInFlight = false;
             });
 
         } catch (error) {
             LoadingManager.hide();
             AlertManager.error(`Ocurrió un error al buscar eventos: ${error.message}`);
-            APP_STATE.isSearching = false;
+            APP_STATE.isSearchInFlight = false;
         }
     }
 

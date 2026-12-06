@@ -27,7 +27,11 @@ export class EventsAPI {
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
-            return await response.json();
+            const data = await response.json();
+            if (Array.isArray(data?.events)) {
+                data.events = data.events.map(event => DateUtils.normalizeEventDates(event));
+            }
+            return data;
         } catch (error) {
             console.error('Error fetching events:', error);
             throw error;
@@ -40,7 +44,7 @@ export class EventsAPI {
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
-            return await response.json();
+            return DateUtils.normalizeEventDates(await response.json());
         } catch (error) {
             console.error('Error fetching event by ID:', error);
             throw error;
@@ -164,7 +168,7 @@ export class EventsManager {
         console.log(`⚡ Mostrando ${cached.events.length} eventos desde caché`);
         APP_STATE.totalEvents = cached.total;
         LastUpdatedManager.update(cached.last_updated);
-        EventsRenderer.displayEvents(cached.events);
+        EventsRenderer.displayEvents(cached.events.map(event => DateUtils.normalizeEventDates(event)));
         return true;
     }
 
@@ -178,6 +182,10 @@ export class EventsManager {
         }
 
         APP_STATE.isEventsLoading = true;
+
+        // La lista inicial no es una búsqueda: sin paginación y desde el principio
+        APP_STATE.isSearching = false;
+        APP_STATE.offset = 0;
 
         try {
             if (showLoader) LoadingManager.show();
@@ -220,26 +228,35 @@ export class EventsManager {
     }
 
     static async loadMoreEvents() {
-        APP_STATE.offset += CONFIG.EVENTS_LIMIT;
+        // Evitar dobles clics: dos peticiones con el mismo offset duplicarían tarjetas
+        if (APP_STATE.isLoadingMore) return;
+        APP_STATE.isLoadingMore = true;
+
+        const loadMoreButton = document.querySelector(CONFIG.SELECTORS.LOAD_MORE_BUTTON);
+        if (loadMoreButton) loadMoreButton.disabled = true;
+
+        const nextOffset = APP_STATE.offset + CONFIG.EVENTS_LIMIT;
 
         try {
             LoadingManager.show();
 
             // Importación dinámica para evitar dependencias circulares
             const { SearchManager } = await import('./search.js');
-            const { query } = SearchManager.buildQueryParams();
-            const data = await EventsAPI.fetchEvents(query);
-            const events = data.events;
+            const filters = SearchManager.lastFilters ?? SearchManager.buildQueryParams().filters;
+            const data = await EventsAPI.fetchEvents(SearchManager.buildPageQuery(filters, nextOffset));
+            const events = data.events || [];
 
+            // Solo avanzar el offset cuando la página ha llegado bien
+            APP_STATE.offset = nextOffset;
             EventsRenderer.displayEvents(events, true);
+        } catch (error) {
+            AlertManager.error('Error al cargar más eventos: ' + error.message);
+        } finally {
             LoadingManager.hide();
-
+            if (loadMoreButton) loadMoreButton.disabled = false;
+            APP_STATE.isLoadingMore = false;
             EventsRenderer.updatePaginationInfo();
             EventsRenderer.toggleLoadMoreButton();
-
-        } catch (error) {
-            LoadingManager.hide();
-            AlertManager.error('Error al cargar más eventos: ' + error.message);
         }
     }
 
