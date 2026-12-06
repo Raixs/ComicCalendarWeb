@@ -7,14 +7,17 @@
     "node": ">=22"
   },
   "scripts": {
+    "build": "node scripts/build-site.mjs",
     "lint": "eslint .",
     "test": "node --test \"tests/**/*.test.js\"",
     "test:tz": "TZ=Europe/Madrid node --test \"tests/**/*.test.js\" && TZ=Atlantic/Canary node --test \"tests/**/*.test.js\" && TZ=America/Mexico_City node --test \"tests/**/*.test.js\" && TZ=Asia/Tokyo node --test \"tests/**/*.test.js\""
   },
+  "dependencies": {
+    "linkedom": "^0.18.15"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
-    "globals": "^17.15.0",
-    "linkedom": "^0.18.15"
+    "globals": "^17.15.0"
   }
 }

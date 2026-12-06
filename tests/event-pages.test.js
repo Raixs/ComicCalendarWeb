@@ -1,0 +1,158 @@
+// Pruebas de las URLs de evento y de la plantilla de página estática.
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { DOMParser } from 'linkedom';
+import { slugify, eventPath, eventIdFromPath } from '../js/modules/slug.js';
+import {
+    eventTiming, eventStatus, isIndexable, isPast, placeName, googleCalendarUrl, icsContent, renderEventPage
+} from '../scripts/lib/event-page.mjs';
+
+const baseEvent = {
+    id: 11583,
+    summary: 'Carlos Puerta en Madrid',
+    start_date: '2026-12-11 18:00:00',
+    end_date: '2026-12-11 19:00:00',
+    create_date: '2026-12-03 19:00:28',
+    update_date: '2026-12-03 19:00:28',
+    province: 'Madrid',
+    community: 'Comunidad de Madrid',
+    city: 'Madrid',
+    type: 'Presentación',
+    address: 'La Embajada de los Tebeos, C. de Cáceres, 28, Arganzuela, 28045 Madrid, España',
+    description: 'Presentación de Bruce J. Hawker. <a href="https://www.instagram.com/share/BATzSlRKH3">Detalles</a>'
+};
+
+describe('slug', () => {
+    it('quita tildes, eñes y signos', () => {
+        assert.equal(slugify('Salón del Manga de Alhaurín de la Torre'), 'salon-del-manga-de-alhaurin-de-la-torre');
+        assert.equal(slugify('Manga & Còmic en Calonge'), 'manga-y-comic-en-calonge');
+        assert.equal(slugify('Ñoños: ¿cómic?'), 'nonos-comic');
+        assert.equal(slugify('Manga World Jerez [CANCELADO]'), 'manga-world-jerez-cancelado');
+    });
+
+    it('limita la longitud cortando por palabra', () => {
+        const slug = slugify('Jornadas '.repeat(20));
+        assert.ok(slug.length <= 80);
+        assert.ok(!slug.endsWith('-'));
+        assert.match(slug, /^jornadas(-jornadas)*$/);
+    });
+
+    it('ruta e id de vuelta', () => {
+        assert.equal(eventPath(baseEvent), '/eventos/carlos-puerta-en-madrid-11583/');
+        assert.equal(eventIdFromPath('/eventos/carlos-puerta-en-madrid-11583/'), 11583);
+        assert.equal(eventIdFromPath('/eventos/otro-titulo-11583'), 11583);
+        assert.equal(eventIdFromPath('/eventos/11583/'), 11583);
+        assert.equal(eventIdFromPath('/otra/ruta/'), null);
+    });
+
+    it('título vacío', () => {
+        assert.equal(eventPath({ id: 7, summary: '¡¿?!' }), '/eventos/evento-7/');
+    });
+});
+
+describe('eventTiming', () => {
+    it('evento con hora en invierno (+01:00)', () => {
+        const timing = eventTiming(baseEvent);
+        assert.equal(timing.schemaStart, '2026-12-11T18:00:00+01:00');
+        assert.equal(timing.schemaEnd, '2026-12-11T19:00:00+01:00');
+        assert.equal(timing.timeText, '18:00 a 19:00');
+        assert.equal(timing.allDay, false);
+    });
+
+    it('evento con hora en verano (+02:00)', () => {
+        const timing = eventTiming({ ...baseEvent, start_date: '2026-07-10 17:30:00', end_date: '2026-07-10 19:00:00' });
+        assert.equal(timing.schemaStart, '2026-07-10T17:30:00+02:00');
+    });
+
+    it('evento de día completo usa solo fechas', () => {
+        const timing = eventTiming({ ...baseEvent, start_date: '2027-01-30 00:00:00', end_date: '2027-01-31 23:59:59' });
+        assert.equal(timing.schemaStart, '2027-01-30');
+        assert.equal(timing.schemaEnd, '2027-01-31');
+        assert.equal(timing.timeText, 'Todo el día');
+        assert.equal(timing.dateText, '30 al 31 de enero de 2027');
+    });
+});
+
+describe('reglas de contenido', () => {
+    it('estado según el título', () => {
+        assert.equal(eventStatus('Manga World Jerez [CANCELADO]').label, 'Cancelado');
+        assert.equal(eventStatus('Salón SUSPENDIDO').schema, 'https://schema.org/EventCancelled');
+        assert.equal(eventStatus('Feria (aplazada)').label, 'Aplazado');
+        assert.equal(eventStatus('Comic Con').schema, 'https://schema.org/EventScheduled');
+    });
+
+    it('indexable: futuro y último año', () => {
+        assert.equal(isIndexable(baseEvent, '2026-12-06'), true);
+        assert.equal(isIndexable({ ...baseEvent, end_date: '2025-12-10 20:00:00' }, '2026-12-06'), true);
+        assert.equal(isIndexable({ ...baseEvent, end_date: '2025-09-28 23:59:59' }, '2026-12-06'), false);
+    });
+
+    it('pasado', () => {
+        assert.equal(isPast(baseEvent, '2026-12-06'), false);
+        assert.equal(isPast(baseEvent, '2026-12-12'), true);
+    });
+
+    it('nombre del lugar', () => {
+        assert.equal(placeName(baseEvent.address, 'Madrid'), 'La Embajada de los Tebeos');
+        assert.equal(placeName('C/ Mayor, 3, Madrid', 'Madrid'), 'Madrid');
+        assert.equal(placeName('Calle Divino Pastor, 17, Madrid', 'Madrid'), 'Madrid');
+        assert.equal(placeName('', 'Segovia'), 'Segovia');
+    });
+});
+
+describe('calendario', () => {
+    it('Google Calendar con hora pasa a UTC', () => {
+        const url = new URL(googleCalendarUrl(baseEvent, eventTiming(baseEvent), 'https://comicplan.com/x/', 'Desc'));
+        assert.equal(url.searchParams.get('dates'), '20261211T170000Z/20261211T180000Z');
+        assert.equal(url.searchParams.get('text'), 'Carlos Puerta en Madrid');
+    });
+
+    it('día completo: fin exclusivo al día siguiente', () => {
+        const event = { ...baseEvent, start_date: '2026-12-30 00:00:00', end_date: '2026-12-31 23:59:59' };
+        const url = new URL(googleCalendarUrl(event, eventTiming(event), 'https://comicplan.com/x/', ''));
+        assert.equal(url.searchParams.get('dates'), '20261230/20270101');
+        assert.match(icsContent(event, eventTiming(event), 'https://comicplan.com/x/', ''), /DTSTART;VALUE=DATE:20261230\r\nDTEND;VALUE=DATE:20270101/);
+    });
+});
+
+describe('renderEventPage', () => {
+    const render = (event, today = '2026-12-06') =>
+        renderEventPage(event, { today, related: [], DOMParserImpl: DOMParser });
+
+    it('incluye título, canonical y datos estructurados válidos', () => {
+        const html = render(baseEvent);
+        assert.match(html, /<title>Carlos Puerta en Madrid \(2026\) \| ComicPlan<\/title>/);
+        assert.match(html, /<link rel="canonical" href="https:\/\/comicplan\.com\/eventos\/carlos-puerta-en-madrid-11583\/">/);
+        assert.doesNotMatch(html, /noindex/);
+        const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1];
+        const data = JSON.parse(json);
+        const event = data['@graph'].find((node) => node['@type'] === 'Event');
+        assert.equal(event.startDate, '2026-12-11T18:00:00+01:00');
+        assert.equal(event.location.name, 'La Embajada de los Tebeos');
+    });
+
+    it('evento antiguo: noindex y sin botones de calendario', () => {
+        const html = render({ ...baseEvent, start_date: '2019-03-01 18:00:00', end_date: '2019-03-01 19:00:00' });
+        assert.match(html, /<meta name="robots" content="noindex, follow">/);
+        assert.match(html, /Este evento ya se ha celebrado/);
+        assert.doesNotMatch(html, /Añadir a Google Calendar/);
+    });
+
+    it('escapa los textos de la API y limpia la descripción', () => {
+        const hostile = {
+            ...baseEvent,
+            summary: 'Malo </script><img src=x onerror=alert(1)>',
+            city: '<b>Madrid</b>',
+            description: 'Hola <script>alert(1)</script><a href="javascript:alert(1)">clic</a>'
+        };
+        const html = render(hostile);
+        assert.doesNotMatch(html, /<img src=x/);
+        assert.doesNotMatch(html, /<script>alert/);
+        assert.doesNotMatch(html, /javascript:alert/);
+        assert.match(html, /Malo &lt;\/script&gt;&lt;img/);
+        // Dentro del JSON-LD, "<" va escapado para no cerrar la etiqueta
+        const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1];
+        assert.doesNotMatch(json, /<\/script/);
+        assert.equal(JSON.parse(json)['@graph'][0].name, hostile.summary);
+    });
+});

@@ -1,0 +1,42 @@
+# Probar en local la web con las páginas de evento generadas.
+#
+#   docker compose up            → genera la web y la sirve en http://localhost:8080
+#   docker compose run --rm build → vuelve a generarla (el servidor sigue arriba)
+#   docker compose down          → para todo
+#
+# Variables opcionales (en la línea de comandos o en un fichero .env):
+#   PORT=8080        puerto local
+#   LIMIT=500        generar solo N eventos (más rápido para probar cambios de plantilla)
+#   EVENTS_URL=...   otro origen del catálogo (por defecto la API de producción)
+
+services:
+  build:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm ci --no-audit --no-fund && node scripts/build-site.mjs"
+    environment:
+      OUT_DIR: /site
+      LIMIT: ${LIMIT:-}
+      EVENTS_URL: ${EVENTS_URL:-https://api.comicplan.com/v1/events/export}
+    volumes:
+      - ./:/app
+      # Dependencias y salida en volúmenes de Docker: no se escribe nada en tu copia del repo
+      - node_modules:/app/node_modules
+      - npm_cache:/root/.npm
+      - site:/site
+
+  web:
+    image: nginx:1.27-alpine
+    depends_on:
+      build:
+        condition: service_completed_successfully
+    ports:
+      - "${PORT:-8080}:80"
+    volumes:
+      - site:/usr/share/nginx/html:ro
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  node_modules:
+  npm_cache:
+  site:

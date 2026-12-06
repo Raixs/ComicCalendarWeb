@@ -54,6 +54,24 @@ npm run test:tz   # pruebas en Madrid, Canarias, México y Tokio (lo que ejecuta
 
 La CI (`.github/workflows/ci.yml`) ejecuta ESLint y las pruebas en cada pull request.
 
+### Páginas de evento (web generada)
+
+`scripts/build-site.mjs` descarga el catálogo completo (`/v1/events/export`) y genera en `_site/` la web actual más una página estática por evento (`/eventos/<slug>-<id>/`, con datos estructurados `Event`) y un `sitemap.xml` con las indexables (eventos futuros y del último año; los más antiguos llevan `noindex`).
+
+Para probarla en local con Docker (no instala nada en tu equipo ni escribe en la carpeta del repo):
+
+```bash
+docker compose up
+```
+
+Abre http://localhost:8080 y, por ejemplo, http://localhost:8080/sitemap.xml para ver las URLs de evento. Para regenerar tras un cambio, con el servidor arrancado:
+
+```bash
+docker compose run --rm build
+```
+
+Con `LIMIT=300 docker compose run --rm build` se generan solo 300 eventos (más rápido al tocar la plantilla) y con `PORT=9000 docker compose up` cambias el puerto. Sin Docker: `npm ci && npm run build`.
+
 ## Uso
 
 1. **Visualización Inicial**: Al abrir la página, se listan automáticamente los eventos más recientes.
