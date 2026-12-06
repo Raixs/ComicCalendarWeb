@@ -3,6 +3,7 @@ import { CONFIG, APP_STATE } from '../config.js';
 import { AuthManager } from './auth.js';
 import { AlertManager, LoadingManager, LastUpdatedManager, MetaManager } from './ui.js';
 import { DateUtils, URLUtils } from './utils.js';
+import { logger } from './logger.js';
 
 /**
  * Gestor de eventos - API calls
@@ -20,7 +21,7 @@ export class EventsAPI {
                     return await response.json();
                 } catch (e) {
                     // Si no se puede parsear JSON, lanzamos el error estándar
-                    throw new Error(`HTTP error! status: ${response.status}`);
+                    throw new Error(`HTTP error! status: ${response.status}`, { cause: e });
                 }
             }
 
@@ -165,7 +166,7 @@ export class EventsManager {
         const cached = EventsCache.load();
         if (!cached) return false;
 
-        console.log(`⚡ Mostrando ${cached.events.length} eventos desde caché`);
+        logger.debug(`⚡ Mostrando ${cached.events.length} eventos desde caché`);
         APP_STATE.totalEvents = cached.total;
         LastUpdatedManager.update(cached.last_updated);
         EventsRenderer.displayEvents(cached.events.map(event => DateUtils.normalizeEventDates(event)));
@@ -173,11 +174,11 @@ export class EventsManager {
     }
 
     static async loadEvents({ request = null, showLoader = true } = {}) {
-        console.log('📅 Cargando eventos...');
+        logger.debug('📅 Cargando eventos...');
 
         // Prevenir múltiples cargas concurrentes
         if (APP_STATE.isEventsLoading) {
-            console.log('⚠️ Ya se están cargando eventos, saltando llamada duplicada');
+            logger.debug('⚠️ Ya se están cargando eventos, saltando llamada duplicada');
             return;
         }
 
@@ -500,7 +501,7 @@ export class EventsRenderer {
         // Verificar si ya existe una instancia del modal y dispose si es necesario
         const existingModal = bootstrap.Modal.getInstance(modalElement);
         if (existingModal) {
-            console.log('🔄 Eliminando instancia existente del modal');
+            logger.debug('🔄 Eliminando instancia existente del modal');
             existingModal.dispose();
         }
 
@@ -511,7 +512,7 @@ export class EventsRenderer {
             focus: true
         });
 
-        console.log('🎯 Mostrando modal de detalles del evento');
+        logger.debug('🎯 Mostrando modal de detalles del evento');
         eventDetailsModal.show();
     }
 

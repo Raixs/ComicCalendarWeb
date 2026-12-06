@@ -1,18 +1,16 @@
 // Módulo de gestión de autenticación
 import { CONFIG, APP_STATE } from '../config.js';
 import { AlertManager, NavigationManager } from './ui.js';
+import { logger } from './logger.js';
 
 /**
  * Gestor de autenticación
  */
 export class AuthManager {
     static async checkAuthentication() {
-        // Agregar stack trace para debugging
-        console.log('🔍 checkAuthentication() llamado desde:', new Error().stack.split('\n')[2]?.trim());
-        
         // Prevenir múltiples llamadas concurrentes
         if (APP_STATE.isCheckingAuth) {
-            console.log('⚠️ Ya se está verificando autenticación, saltando llamada duplicada');
+            logger.debug('⚠️ Ya se está verificando autenticación, saltando llamada duplicada');
             return { success: false, error: 'Ya verificando' };
         }
         
@@ -32,11 +30,11 @@ export class AuthManager {
                 if (response.ok) {
                     APP_STATE.isAuthenticated = true;
                     NavigationManager.updateAuthenticationUI(true);
-                    console.log('✅ Token válido - usuario autenticado');
+                    logger.debug('✅ Token válido - usuario autenticado');
                     return { success: true };
                 } else {
                     // Token inválido, removerlo
-                    console.log('❌ Token inválido - removiendo sesión');
+                    logger.debug('❌ Token inválido - removiendo sesión');
                     this.logout(false);
                     return { success: false, error: 'Token inválido' };
                 }
@@ -49,7 +47,7 @@ export class AuthManager {
             }
         } else {
             // No hay token, asegurar UI no autenticada
-            console.log('ℹ️ No hay token - usuario no autenticado');
+            logger.debug('ℹ️ No hay token - usuario no autenticado');
             APP_STATE.isAuthenticated = false;
             NavigationManager.updateAuthenticationUI(false);
             APP_STATE.isCheckingAuth = false;
@@ -58,7 +56,7 @@ export class AuthManager {
     }
 
     static async login(username, password) {
-        console.log('🔐 Iniciando login para usuario:', username);
+        logger.debug('🔐 Iniciando login para usuario:', username);
         
         try {
             const response = await fetch(`${CONFIG.API_URL}/token`, {
@@ -75,7 +73,7 @@ export class AuthManager {
             const data = await response.json();
             
             if (response.ok) {
-                console.log('✅ Login exitoso, guardando token y actualizando UI');
+                logger.debug('✅ Login exitoso, guardando token y actualizando UI');
                 localStorage.setItem('access_token', data.access_token);
                 APP_STATE.isAuthenticated = true;
                 NavigationManager.updateAuthenticationUI(true);
@@ -90,7 +88,7 @@ export class AuthManager {
                 // El guard en loadEvents() previene duplicación
                 setTimeout(() => {
                     if (window.loadEvents) {
-                        console.log('🔄 Recargando eventos después de login para mostrar botones de admin');
+                        logger.debug('🔄 Recargando eventos después de login para mostrar botones de admin');
                         window.loadEvents();
                     }
                 }, 100);
@@ -106,7 +104,7 @@ export class AuthManager {
     }
 
     static logout(showAlert = true) {
-        console.log(`🚪 Cerrando sesión (mostrar alerta: ${showAlert})`);
+        logger.debug(`🚪 Cerrando sesión (mostrar alerta: ${showAlert})`);
         localStorage.removeItem('access_token');
         APP_STATE.isAuthenticated = false;
         NavigationManager.updateAuthenticationUI(false);
@@ -119,7 +117,7 @@ export class AuthManager {
         // El guard en loadEvents() previene duplicación
         setTimeout(() => {
             if (window.loadEvents) {
-                console.log('🔄 Recargando eventos después de logout para ocultar botones de admin');
+                logger.debug('🔄 Recargando eventos después de logout para ocultar botones de admin');
                 window.loadEvents();
             }
         }, 100);
@@ -181,8 +179,6 @@ export class AuthEventHandlers {
             loginForm.addEventListener('submit', this.handleLogin);
         }
 
-        // Event listener para logout (se manejará desde el HTML con onclick)
-        window.logout = this.handleLogout;
         
         APP_STATE.modules.authEventHandlers = true;
     }
