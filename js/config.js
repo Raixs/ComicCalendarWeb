@@ -76,7 +76,9 @@ export const APP_STATE = {
     // Estado de paginación y eventos
     offset: 0,
     totalEvents: 0,
-    isSearching: false,
+    isSearching: false,       // Se están mostrando resultados de una búsqueda
+    isSearchInFlight: false,  // Hay una petición de búsqueda en curso
+    isLoadingMore: false,     // Hay una petición de "Mostrar más" en curso
     
     // Estado de eventos
     currentEventId: null,
