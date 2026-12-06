@@ -7,16 +7,32 @@ import { logger } from './logger.js';
  * Gestor de alertas y notificaciones
  */
 export class AlertManager {
+    /**
+     * Muestra una alerta. El mensaje se trata siempre como texto (nunca como HTML),
+     * porque puede incluir datos de la API o de lo que escribe el usuario.
+     * Con un array, cada elemento se muestra como un párrafo.
+     */
     static show(message, type = 'info', timeout = null) {
         const alertPlaceholder = document.querySelector(CONFIG.SELECTORS.ALERT_PLACEHOLDER);
         if (!alertPlaceholder) return;
 
         const alert = DOMUtils.createElement('div', `${CONFIG.CSS_CLASSES.ALERT_BASE} alert-${type}`);
         alert.setAttribute('role', 'alert');
-        alert.innerHTML = `
-            ${message}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        `;
+
+        const paragraphs = Array.isArray(message) ? message : [message];
+        paragraphs.forEach((text, index) => {
+            const paragraph = document.createElement('p');
+            paragraph.className = index === paragraphs.length - 1 ? 'mb-0' : 'mb-2';
+            paragraph.textContent = String(text ?? '');
+            alert.appendChild(paragraph);
+        });
+
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'btn-close';
+        closeButton.setAttribute('data-bs-dismiss', 'alert');
+        closeButton.setAttribute('aria-label', 'Cerrar');
+        alert.appendChild(closeButton);
         
         alertPlaceholder.appendChild(alert);
 

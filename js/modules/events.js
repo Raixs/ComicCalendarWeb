@@ -3,6 +3,7 @@ import { CONFIG, APP_STATE } from '../config.js';
 import { AuthManager } from './auth.js';
 import { AlertManager, LoadingManager, LastUpdatedManager, MetaManager } from './ui.js';
 import { DateUtils, URLUtils } from './utils.js';
+import { escapeHTML, sanitizeHTML, htmlToText } from './sanitize.js';
 import { logger } from './logger.js';
 
 /**
@@ -345,10 +346,9 @@ export class EventsRenderer {
         eventCard.className = 'col';
 
         // Procesar descripción para enlaces
-        let descriptionWithLinks = event.description;
-        if (descriptionWithLinks.includes('<a ')) {
-            descriptionWithLinks = descriptionWithLinks.replace(/<a /g, '<a target="_blank" ');
-        }
+        // Los textos de la API se escapan y la descripción se limpia (solo enlaces y formato básico)
+        const description = event.description || '';
+        const safeDescription = sanitizeHTML(description);
 
         // Formatear fechas y horas
         const startTimeFormatted = DateUtils.formatTime(event.start_date);
@@ -360,13 +360,13 @@ export class EventsRenderer {
         eventCard.innerHTML = `
             <div class="${CONFIG.CSS_CLASSES.CARD}">
                 <div class="card-body d-flex flex-column">
-                    <h5 class="card-title">${event.summary}</h5>
+                    <h5 class="card-title">${escapeHTML(event.summary)}</h5>
                     <p class="card-text"><i class="fas fa-calendar-alt"></i> <strong>Fecha:</strong> ${dateDisplay}${timeDisplay}</p>
-                    <p class="card-text"><i class="fas fa-map-marker-alt"></i> <strong>Ciudad:</strong> ${event.city}, ${event.community}</p>
-                    <p class="card-text"><i class="fas fa-map-marker-alt"></i> <strong>Provincia:</strong> ${event.province}</p>
-                    <p class="card-text"><i class="fas fa-tag"></i> <strong>Tipo:</strong> ${event.type}</p>
-                    <p class="card-text event-description"><i class="fas fa-info-circle"></i> <strong>Información:</strong> ${descriptionWithLinks}</p>
-                    ${event.description.length > 200 ? `<a href="#" class="show-more mt-auto">Mostrar más</a>` : ''}
+                    <p class="card-text"><i class="fas fa-map-marker-alt"></i> <strong>Ciudad:</strong> ${escapeHTML(event.city)}, ${escapeHTML(event.community)}</p>
+                    <p class="card-text"><i class="fas fa-map-marker-alt"></i> <strong>Provincia:</strong> ${escapeHTML(event.province)}</p>
+                    <p class="card-text"><i class="fas fa-tag"></i> <strong>Tipo:</strong> ${escapeHTML(event.type)}</p>
+                    <p class="card-text event-description"><i class="fas fa-info-circle"></i> <strong>Información:</strong> ${safeDescription}</p>
+                    ${description.length > 200 ? `<a href="#" class="show-more mt-auto">Mostrar más</a>` : ''}
                 </div>
                 <div class="card-footer d-flex justify-content-between align-items-center">
                     <div>
@@ -435,7 +435,7 @@ export class EventsRenderer {
         }
 
         // Botón "Mostrar más" en descripción
-        if (event.description.length > 200) {
+        if ((event.description || '').length > 200) {
             const showMoreBtn = eventCard.querySelector('.show-more');
             showMoreBtn?.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -464,7 +464,7 @@ export class EventsRenderer {
         document.getElementById('modalEventProvince').textContent = event.province;
         document.getElementById('modalEventAddress').textContent = event.address;
         document.getElementById('modalEventType').textContent = event.type;
-        document.getElementById('modalEventDescription').innerHTML = event.description;
+        document.getElementById('modalEventDescription').innerHTML = sanitizeHTML(event.description);
 
         // Fecha de actualización
         const modalEventUpdateDate = document.getElementById('modalEventUpdateDate');
@@ -521,7 +521,7 @@ export class EventsRenderer {
         const addToCalendarBtn = document.getElementById('addToCalendarBtn');
         const atcbData = {
             name: event.summary,
-            description: event.description.replace(/<[^>]*>/g, ''),
+            description: htmlToText(event.description),
             startDate: DateUtils.datePart(event.start_date),
             endDate: DateUtils.datePart(event.end_date),
             options: ['Google', 'Outlook.com', 'Apple', 'iCal'],
@@ -583,7 +583,7 @@ export class EventsRenderer {
         const eventsContainer = document.querySelector(CONFIG.SELECTORS.EVENTS_CONTAINER);
         if (!eventsContainer) return;
 
-        eventsContainer.innerHTML = `<div class="col-12"><p class="text-center text-muted">${message}</p></div>`;
+        eventsContainer.innerHTML = `<div class="col-12"><p class="text-center text-muted">${escapeHTML(message)}</p></div>`;
     }
 
     static updatePaginationInfo() {
