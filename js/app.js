@@ -8,6 +8,7 @@ import { ServicesInitializer } from './modules/analytics.js';
 import { AlertManager, ShareUtils } from './modules/ui.js';
 import { URLUtils } from './modules/utils.js';
 import { logger } from './modules/logger.js';
+import { eventPath } from './modules/slug.js';
 
 /**
  * Clase principal de la aplicación
@@ -25,6 +26,9 @@ class ComicCalendarApp {
 
         try {
             logger.debug('Inicializando Comic Calendar App...');
+
+            // En la web generada, los enlaces antiguos ?id=N llevan a la página del evento
+            if (await this.redirectLegacyEventURL()) return;
 
             // Lanzar la petición de eventos antes que nada: es la más lenta y no depende de nada
             const eventsRequest = EventsManager.prefetchEvents();
@@ -153,6 +157,28 @@ class ComicCalendarApp {
     /**
      * Manejar ID de evento en la URL
      */
+    /**
+     * Los enlaces compartidos antes de existir las páginas de evento (comicplan.com/?id=N)
+     * redirigen a /eventos/<slug>-<id>/. Solo en la web generada (scripts/build-site.mjs
+     * añade la meta "comicplan:event-pages"); sirviendo el repo tal cual se abre el modal.
+     */
+    async redirectLegacyEventURL() {
+        if (!document.querySelector('meta[name="comicplan:event-pages"]')) return false;
+
+        const eventId = URLUtils.getQueryParam('id');
+        if (!/^\d+$/.test(eventId || '')) return false;
+
+        try {
+            const response = await fetch(`${CONFIG.API_URL}/events/${eventId}`);
+            if (!response.ok) return false;
+            window.location.replace(eventPath(await response.json()));
+            return true;
+        } catch (error) {
+            console.warn('No se pudo redirigir el enlace antiguo del evento:', error);
+            return false;
+        }
+    }
+
     async handleURLEventId() {
         const eventId = URLUtils.getQueryParam('id');
         if (eventId) {

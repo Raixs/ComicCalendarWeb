@@ -1,0 +1,170 @@
+#!/usr/bin/env node
+// Genera la web completa en _site/: los ficheros estáticos actuales más una
+// página HTML por evento (/eventos/<slug>-<id>/) y un sitemap.xml con todas.
+//
+// Uso:
+//   node scripts/build-site.mjs
+// Variables de entorno opcionales:
+//   OUT_DIR      carpeta de salida (por defecto _site)
+//   EVENTS_URL   catálogo de eventos (por defecto https://api.comicplan.com/v1/events/export)
+//   EVENTS_FILE  JSON local con el catálogo, en lugar de descargarlo
+//   LIMIT        generar solo los N eventos más recientes (para pruebas rápidas)
+
+import { cp, mkdir, readFile, readdir, rm, writeFile, access } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DOMParser } from 'linkedom';
+
+import { DateUtils } from '../js/modules/utils.js';
+import { eventPath } from '../js/modules/slug.js';
+import { SITE_URL, renderEventPage, isIndexable, eventTiming } from './lib/event-page.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT_DIR = path.resolve(ROOT, process.env.OUT_DIR || '_site');
+const EVENTS_URL = process.env.EVENTS_URL || 'https://api.comicplan.com/v1/events/export';
+const EVENTS_FILE = process.env.EVENTS_FILE;
+const LIMIT = Number(process.env.LIMIT) || 0;
+
+// Lo que se publica tal cual de la web actual
+const STATIC_ENTRIES = ['index.html', '404.html', 'styles.css', 'robots.txt', 'CNAME', 'js', 'templates', 'images'];
+const RELATED_COUNT = 6;
+const WRITE_BATCH = 200;
+
+function todayInMadrid() {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+}
+
+async function exists(file) {
+    try {
+        await access(file);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function loadEvents() {
+    if (EVENTS_FILE) {
+        console.log(`📄 Leyendo eventos de ${EVENTS_FILE}`);
+        return JSON.parse(await readFile(path.resolve(ROOT, EVENTS_FILE), 'utf8'));
+    }
+    console.log(`🌐 Descargando eventos de ${EVENTS_URL}`);
+    const response = await fetch(EVENTS_URL, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`La API respondió ${response.status} ${response.statusText}`);
+    const data = await response.json();
+    return Array.isArray(data) ? data : data.events;
+}
+
+function isValidEvent(event) {
+    return Number.isInteger(event?.id) && typeof event.summary === 'string' && event.summary.trim()
+        && DateUtils.parseDateTime(event.start_date);
+}
+
+const byStart = (a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id;
+
+/** Próximos eventos de la misma provincia; si faltan, se completa con los próximos de toda España. */
+function buildRelatedFinder(events, today) {
+    const upcoming = events
+        .filter((event) => eventTiming(event).endDay >= today)
+        .sort(byStart);
+    const byProvince = new Map();
+    for (const event of upcoming) {
+        const key = event.province || '';
+        if (!byProvince.has(key)) byProvince.set(key, []);
+        byProvince.get(key).push(event);
+    }
+
+    return (event) => {
+        const sameProvince = (byProvince.get(event.province || '') || []).filter((other) => other.id !== event.id);
+        const related = sameProvince.slice(0, RELATED_COUNT);
+        const local = related.length > 0 && Boolean(event.province);
+        if (related.length < RELATED_COUNT) {
+            for (const other of upcoming) {
+                if (related.length >= RELATED_COUNT) break;
+                if (other.id !== event.id && !related.includes(other)) related.push(other);
+            }
+        }
+        const title = local && related.every((other) => other.province === event.province)
+            ? `Próximos eventos en ${event.province}`
+            : 'Próximos eventos de cómic en España';
+        return { related, title };
+    };
+}
+
+function lastModified(event) {
+    for (const value of [event.update_date, event.create_date]) {
+        const p = DateUtils.parseDateTime(value);
+        if (p && p.year > 1970) return `${p.year}-${String(p.month + 1).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+    }
+    return null;
+}
+
+function buildSitemap(entries) {
+    const urls = entries.map(({ loc, lastmod }) => [
+        '    <url>',
+        `        <loc>${loc}</loc>`,
+        lastmod ? `        <lastmod>${lastmod}</lastmod>` : null,
+        '    </url>'
+    ].filter(Boolean).join('\n')).join('\n');
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+}
+
+async function main() {
+    const started = Date.now();
+    const today = todayInMadrid();
+
+    const raw = await loadEvents();
+    let events = raw.filter(isValidEvent).map((event) => DateUtils.normalizeEventDates(event));
+    const skipped = raw.length - events.length;
+    // Con LIMIT se generan los eventos más recientes (los de id más alto)
+    if (LIMIT) events = [...events].sort((a, b) => b.id - a.id).slice(0, LIMIT);
+    console.log(`📅 ${events.length} eventos (${skipped} descartados por datos incompletos). Hoy: ${today}`);
+
+    // Copia limpia de la web estática. Se vacía el contenido en lugar de borrar la
+    // carpeta porque en Docker es un volumen montado y no se puede eliminar.
+    await mkdir(OUT_DIR, { recursive: true });
+    for (const entry of await readdir(OUT_DIR)) {
+        await rm(path.join(OUT_DIR, entry), { recursive: true, force: true });
+    }
+    for (const entry of STATIC_ENTRIES) {
+        const source = path.join(ROOT, entry);
+        if (await exists(source)) await cp(source, path.join(OUT_DIR, entry), { recursive: true });
+    }
+
+    // Marca la portada como "web con páginas de evento": app.js redirige entonces
+    // los enlaces antiguos ?id=N a /eventos/<slug>-<id>/
+    const indexFile = path.join(OUT_DIR, 'index.html');
+    const indexHTML = await readFile(indexFile, 'utf8');
+    await writeFile(indexFile, indexHTML.replace('</head>', '    <meta name="comicplan:event-pages" content="1">\n</head>'));
+
+    // Páginas de evento
+    const findRelated = buildRelatedFinder(events, today);
+    const sitemapEntries = [{ loc: `${SITE_URL}/`, lastmod: today }];
+    let indexed = 0;
+
+    for (let i = 0; i < events.length; i += WRITE_BATCH) {
+        const batch = events.slice(i, i + WRITE_BATCH);
+        await Promise.all(batch.map(async (event) => {
+            const { related, title } = findRelated(event);
+            const html = renderEventPage(event, { today, related, relatedTitle: title, DOMParserImpl: DOMParser });
+            const dir = path.join(OUT_DIR, eventPath(event));
+            await mkdir(dir, { recursive: true });
+            await writeFile(path.join(dir, 'index.html'), html);
+
+            if (isIndexable(event, today)) {
+                indexed += 1;
+                sitemapEntries.push({ loc: `${SITE_URL}${eventPath(event)}`, lastmod: lastModified(event) });
+            }
+        }));
+    }
+
+    await writeFile(path.join(OUT_DIR, 'sitemap.xml'), buildSitemap(sitemapEntries));
+
+    const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    console.log(`✅ ${events.length} páginas de evento (${indexed} indexables en el sitemap) en ${OUT_DIR.startsWith(ROOT) ? path.relative(ROOT, OUT_DIR) : OUT_DIR}/ · ${seconds} s`);
+}
+
+main().catch((error) => {
+    console.error('❌ Error generando la web:', error);
+    process.exit(1);
+});

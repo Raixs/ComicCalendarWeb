@@ -1,0 +1,59 @@
+name: Publicar web
+
+# Genera la web (estática + una página por evento) y la publica en GitHub Pages.
+# Requiere que en Settings → Pages el origen sea "GitHub Actions".
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Cada 12 horas (UTC): 05:00 y 17:00 en Madrid en invierno, 06:00 y 18:00 en verano
+    - cron: '0 4,16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Una publicación cada vez; si llega otra, espera a que acabe la que está en curso
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Generar web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Pruebas
+        run: npm test
+
+      # Si la API falla, el paso falla y se mantiene la última versión publicada
+      - name: Generar páginas de evento
+        run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Publicar en GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

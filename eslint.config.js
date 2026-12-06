@@ -3,7 +3,7 @@ import globals from 'globals';
 
 export default [
     {
-        ignores: ['node_modules/', 'images/', 'templates/']
+        ignores: ['node_modules/', 'images/', 'templates/', '_site/']
     },
     js.configs.recommended,
     {
@@ -26,7 +26,7 @@ export default [
         }
     },
     {
-        files: ['tests/**/*.js', 'eslint.config.js'],
+        files: ['tests/**/*.js', 'scripts/**/*.mjs', 'eslint.config.js'],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: 'module',
