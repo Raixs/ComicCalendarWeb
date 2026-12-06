@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Página no encontrada | ComicPlan</title>
+    <meta name="robots" content="noindex">
+    <link rel="preconnect" href="https://api.comicplan.com" crossorigin>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <meta name="theme-color" content="#111d33">
+    <link rel="icon" href="/images/icons/favicon.ico" sizes="any">
+    <link rel="icon" href="/images/icons/favicon.svg" type="image/svg+xml">
+</head>
+
+<body class="event-page">
+    <nav class="navbar navbar-dark bg-primary shadow">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <img src="/images/icons/logo1.png" alt="ComicPlan" width="180" height="40" style="height: 40px; width: auto; margin: -10px 0;">
+            </a>
+            <a class="btn btn-light btn-sm" href="/">Todos los eventos</a>
+        </div>
+    </nav>
+
+    <main class="container py-5" id="not-found">
+        <h1 class="h2 fw-bold">Página no encontrada</h1>
+        <p class="lead">La página que buscas no existe o ha cambiado de dirección.</p>
+        <p><a class="btn btn-primary" href="/">Ver los próximos eventos de cómic</a></p>
+    </main>
+
+    <footer class="bg-primary text-white text-center py-4 mt-5">
+        <div class="container">
+            <p class="mb-1">ComicPlan · Calendario de eventos de cómic en España</p>
+            <p class="mb-0"><a href="/" class="text-white">comicplan.com</a></p>
+        </div>
+    </footer>
+
+    <!-- Si la URL es de un evento, lo busca en la API (título cambiado o evento aún sin página) -->
+    <script type="module" src="/js/not-found.js"></script>
+</body>
+
+</html>

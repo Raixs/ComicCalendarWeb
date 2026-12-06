@@ -26,7 +26,7 @@ const EVENTS_FILE = process.env.EVENTS_FILE;
 const LIMIT = Number(process.env.LIMIT) || 0;
 
 // Lo que se publica tal cual de la web actual
-const STATIC_ENTRIES = ['index.html', 'styles.css', 'robots.txt', 'CNAME', 'js', 'templates', 'images'];
+const STATIC_ENTRIES = ['index.html', '404.html', 'styles.css', 'robots.txt', 'CNAME', 'js', 'templates', 'images'];
 const RELATED_COUNT = 6;
 const WRITE_BATCH = 200;
 
@@ -130,6 +130,12 @@ async function main() {
         const source = path.join(ROOT, entry);
         if (await exists(source)) await cp(source, path.join(OUT_DIR, entry), { recursive: true });
     }
+
+    // Marca la portada como "web con páginas de evento": app.js redirige entonces
+    // los enlaces antiguos ?id=N a /eventos/<slug>-<id>/
+    const indexFile = path.join(OUT_DIR, 'index.html');
+    const indexHTML = await readFile(indexFile, 'utf8');
+    await writeFile(indexFile, indexHTML.replace('</head>', '    <meta name="comicplan:event-pages" content="1">\n</head>'));
 
     // Páginas de evento
     const findRelated = buildRelatedFinder(events, today);
