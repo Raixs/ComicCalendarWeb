@@ -167,9 +167,22 @@ describe('integración con la portada', () => {
         assert.match(eventCardHTML(baseEvent, { isAdmin: true, DOMParserImpl: DOMParser }), /edit-event-btn/);
     });
 
-    it('"Mostrar más" también enlaza a la página', () => {
-        const html = eventCardHTML({ ...baseEvent, description: 'x'.repeat(250) }, { DOMParserImpl: DOMParser });
-        assert.match(html, /<a href="\/eventos\/carlos-puerta-en-madrid-11583\/" class="show-more mt-auto">Mostrar más<\/a>/);
+    it('tarjeta compacta: bloque de fecha, color por tipo y hora', () => {
+        const html = eventCardHTML(baseEvent, { DOMParserImpl: DOMParser, currentYear: 2026 });
+        assert.match(html, /class="card h-100 event-card ink-cyan"/);
+        assert.match(html, /<span class="event-card-weekday">vie<\/span>/);
+        assert.match(html, /<span class="event-card-day">11<\/span>/);
+        assert.match(html, /<span class="event-card-month">dic<\/span>/);
+        assert.match(html, /18:00 – 19:00/);
+        assert.match(html, /Madrid<\/p>/);
+        // Año abreviado si no es el actual
+        assert.match(eventCardHTML(baseEvent, { DOMParserImpl: DOMParser, currentYear: 2027 }), /dic 26/);
+    });
+
+    it('tarjeta de varios días muestra el rango', () => {
+        const html = eventCardHTML({ ...baseEvent, type: 'Convención', start_date: '2027-01-30 00:00:00', end_date: '2027-01-31 23:59:59' }, { DOMParserImpl: DOMParser });
+        assert.match(html, /ink-magenta/);
+        assert.match(html, /30 al 31 de enero de 2027/);
     });
 
     it('la página de evento lleva el menú, el banner de cookies y el script común', () => {

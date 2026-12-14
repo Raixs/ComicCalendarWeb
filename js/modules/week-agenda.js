@@ -7,22 +7,12 @@ import { DateUtils } from './utils.js';
 import { EventsAPI, EventsRenderer } from './events.js';
 import { escapeHTML } from './sanitize.js';
 import { eventPath } from './slug.js';
+import { typeInk } from './event-card.js';
 
 const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const PROVINCE_KEY = 'agendaProvince';
 const ALL = '';
 const ITEMS_PER_DAY = 4;
-
-// Tintas de imprenta por tipo de evento (ver styles.css, .ink-*)
-const TYPE_INK = {
-    'Convención': 'magenta',
-    'Feria': 'magenta',
-    'Presentación': 'cyan',
-    'Firma': 'cyan',
-    'Exposición': 'yellow',
-    'Taller': 'yellow',
-    'Club de lectura': 'yellow'
-};
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -35,7 +25,7 @@ export function madridNow(date = new Date()) {
     }).format(date).replace('T', ' ');
 }
 
-function addDays(isoDay, days) {
+export function addDays(isoDay, days) {
     const p = DateUtils.parseDateTime(isoDay);
     const d = new Date(Date.UTC(p.year, p.month, p.day + days));
     return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -133,7 +123,7 @@ export function timeLabel(event, day, now) {
 }
 
 function itemHTML(event, day, now, hidden) {
-    const ink = TYPE_INK[event.type] || 'black';
+    const ink = typeInk(event.type);
     const label = timeLabel(event, day, now);
     return `
         <li class="agenda-item ink-${ink}"${hidden ? ' hidden' : ''}>
@@ -204,8 +194,10 @@ export class WeekAgenda {
         }
 
         this.attachListeners(section);
-        // Visible antes de pintar: el carrusel necesita medir los días
-        section.hidden = false;
+        // Visible antes de pintar (el carrusel necesita medir los días), salvo que
+        // ya se haya hecho una búsqueda mientras cargaba
+        section.dataset.loaded = '1';
+        section.hidden = section.dataset.suppressed === '1';
         this.render();
     }
 
@@ -322,7 +314,12 @@ export class WeekAgenda {
             frame = requestAnimationFrame(() => this.updateCarousel());
         };
         track.addEventListener('scroll', schedule, { passive: true });
-        window.addEventListener('resize', schedule);
+        // Cambios de tamaño, incluido volver a mostrarse tras quitar una búsqueda
+        if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(schedule).observe(track);
+        } else {
+            window.addEventListener('resize', schedule);
+        }
 
         section.addEventListener('click', (e) => {
             const arrow = e.target.closest('.agenda-arrow');

@@ -5,6 +5,7 @@ import { AlertManager, LoadingManager } from './ui.js';
 import { DateUtils } from './utils.js';
 import { provincesData } from './provinces-data.js';
 import { logger } from './logger.js';
+import { madridNow, agendaViews, addDays } from './week-agenda.js';
 
 /**
  * Gestor de búsqueda de eventos
@@ -89,7 +90,7 @@ export class SearchManager {
         const filtersText = this.describeSearch(searchCriteria);
 
         // La agenda de la semana se oculta en cuanto se busca
-        document.getElementById('week-agenda')?.classList.add('is-suppressed');
+        EventsRenderer.setAgendaSuppressed(true);
 
         try {
             LoadingManager.show();
@@ -114,11 +115,14 @@ export class SearchManager {
                         summary: [count, filtersText].filter(Boolean).join(' · '),
                         searching: true
                     });
-                    EventsRenderer.displayEvents(data.events);
+                    EventsRenderer.displayEvents(this.orderResults(data, searchCriteria));
                 }
 
+                // Ocultar el indicador de carga antes de desplazar (si no, la página salta después)
+                LoadingManager.hide();
+
                 // Llevar la vista a los resultados si quedan fuera de la pantalla
-                const heading = document.getElementById('events-heading');
+                const heading = document.querySelector('.events-heading-row') || document.getElementById('events-heading');
                 if (heading && heading.getBoundingClientRect().top > window.innerHeight * 0.6) {
                     heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
@@ -142,6 +146,21 @@ export class SearchManager {
         }
     }
 
+    /**
+     * La API devuelve las búsquedas de la fecha más lejana a la más cercana. Si todos los
+     * resultados caben en esta página y son eventos de hoy en adelante, se ordenan
+     * cronológicamente (lo próximo primero), que es lo útil para "Hoy", "Este finde", etc.
+     */
+    static orderResults(data, criteria) {
+        const events = Array.isArray(data.events) ? [...data.events] : [];
+        const allInPage = events.length >= (data.total || 0);
+        const future = criteria.upcomingOnly || (criteria.startDateQuery && criteria.startDateQuery >= DateUtils.todayISO());
+        if (allInPage && future) {
+            events.sort((a, b) => a.start_date.localeCompare(b.start_date) || a.summary.localeCompare(b.summary));
+        }
+        return events;
+    }
+
     /** Resumen legible de los filtros usados: "Madrid · Presentación · desde hoy". */
     static describeSearch(criteria) {
         const parts = [];
@@ -163,7 +182,56 @@ export class SearchManager {
         return parts.join(' · ');
     }
 
+    /** Atajo activo ("today", "weekend", "next30" o un tipo de evento), o null. */
+    static activeQuick = null;
+
+    /**
+     * Atajos de búsqueda: Hoy, Este finde, Próximos 30 días o un tipo de evento.
+     * Respetan la provincia elegida en el formulario y sustituyen el resto de filtros.
+     */
+    static quickSearch(key) {
+        const provinceSelect = document.getElementById('province');
+        const province = provinceSelect?.value || '';
+        document.getElementById('search-form-basic')?.reset();
+        document.getElementById('search-form-advanced')?.reset();
+        if (provinceSelect) provinceSelect.value = province;
+
+        const set = (id, value) => {
+            const field = document.getElementById(id);
+            if (field) field.value = value;
+        };
+        const now = madridNow();
+        const today = now.slice(0, 10);
+        if (key === 'today') {
+            set('start-date', today);
+            set('end-date', today);
+        } else if (key === 'weekend') {
+            const { days } = agendaViews(now).find((view) => view.key === 'weekend');
+            set('start-date', days[0]);
+            set('end-date', days[days.length - 1]);
+        } else if (key === 'next30') {
+            set('start-date', today);
+            set('end-date', addDays(today, 30));
+        } else {
+            set('adv-type', key);
+        }
+
+        this.setActiveQuick(key);
+        this.searchEvents();
+    }
+
+    static setActiveQuick(key) {
+        this.activeQuick = key;
+        document.querySelectorAll('.quick-filter').forEach((button) => {
+            const active = button.dataset.quick === key;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+        });
+    }
+
     static resetSearch() {
+        this.setActiveQuick(null);
+
         // Limpiar formularios
         document.getElementById('search-form-basic')?.reset();
         document.getElementById('search-form-advanced')?.reset();
@@ -204,6 +272,7 @@ export class SearchEventHandlers {
 
     static handleSearchEvents(event) {
         if (event) event.preventDefault();
+        SearchManager.setActiveQuick(null);
         SearchManager.searchEvents();
     }
 
@@ -254,6 +323,19 @@ export class SearchEventHandlers {
 
         // "Quitar búsqueda" junto a los resultados
         document.getElementById('clear-search')?.addEventListener('click', () => this.handleResetSearch());
+
+        // Atajos de búsqueda
+        document.querySelectorAll('.quick-filter').forEach((button) => {
+            button.setAttribute('aria-pressed', 'false');
+            button.addEventListener('click', () => SearchManager.quickSearch(button.dataset.quick));
+        });
+
+        // Móvil: "Filtros" muestra el mes y las pestañas de opciones avanzadas
+        const searchCard = document.querySelector('.search-card');
+        document.querySelector('.more-filters-toggle')?.addEventListener('click', (e) => {
+            const open = searchCard?.classList.toggle('filters-open') ?? false;
+            e.currentTarget.setAttribute('aria-expanded', String(open));
+        });
 
         // Botón "Mostrar más"
         const loadMoreButton = document.querySelector(CONFIG.SELECTORS.LOAD_MORE_BUTTON);

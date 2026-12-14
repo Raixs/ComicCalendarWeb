@@ -87,3 +87,26 @@ describe('SearchManager.describeSearch', () => {
         assert.equal(SearchManager.describeSearch(base), 'cualquier fecha');
     });
 });
+
+describe('SearchManager.orderResults', () => {
+    const events = [
+        { start_date: '2026-12-20 12:00:00', summary: 'C' },
+        { start_date: '2026-12-18 18:00:00', summary: 'A' },
+        { start_date: '2026-12-19 10:00:00', summary: 'B' }
+    ];
+
+    it('futuros que caben en una página: cronológico', () => {
+        const ordered = SearchManager.orderResults({ events, total: 3 }, { upcomingOnly: true });
+        assert.deepEqual(ordered.map((e) => e.summary), ['A', 'B', 'C']);
+    });
+
+    it('si hay más páginas, se respeta el orden de la API', () => {
+        const ordered = SearchManager.orderResults({ events, total: 40 }, { upcomingOnly: true });
+        assert.deepEqual(ordered.map((e) => e.summary), ['C', 'A', 'B']);
+    });
+
+    it('búsquedas del pasado: orden de la API (lo más reciente primero)', () => {
+        const ordered = SearchManager.orderResults({ events, total: 3 }, { upcomingOnly: false, startDateQuery: '2019-01-01' });
+        assert.deepEqual(ordered.map((e) => e.summary), ['C', 'A', 'B']);
+    });
+});

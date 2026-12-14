@@ -19,6 +19,7 @@ import { DateUtils } from '../js/modules/utils.js';
 import { eventPath } from '../js/modules/slug.js';
 import { eventCardHTML } from '../js/modules/event-card.js';
 import { SITE_URL, renderEventPage, renderNotFoundPage, isIndexable, eventTiming } from './lib/event-page.mjs';
+import { createAssetVersioner } from './lib/asset-version.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.resolve(ROOT, process.env.OUT_DIR || '_site');
@@ -134,6 +135,10 @@ async function main() {
         if (await exists(source)) await cp(source, path.join(OUT_DIR, entry), { recursive: true });
     }
 
+    // Versión de los ficheros estáticos (evita mezclar versiones en caché tras publicar)
+    const { version, versionHTML } = await createAssetVersioner(OUT_DIR);
+    console.log(`🏷️  Versión de los ficheros: ${version}`);
+
     // Portada: se marca como "web con páginas de evento" (app.js usa entonces las URLs
     // /eventos/... y redirige los enlaces antiguos ?id=N) y se pintan las primeras tarjetas
     // en el HTML, para que se vean antes del JavaScript y Google siga sus enlaces.
@@ -148,9 +153,9 @@ async function main() {
     indexHTML = indexHTML
         .replace('</head>', '    <meta name="comicplan:event-pages" content="1">\n</head>')
         .replace(eventsContainer, eventsContainer.replace('></div>', `>\n${cards}\n</div>`));
-    await writeFile(indexFile, indexHTML);
+    await writeFile(indexFile, versionHTML(indexHTML));
 
-    await writeFile(path.join(OUT_DIR, '404.html'), renderNotFoundPage());
+    await writeFile(path.join(OUT_DIR, '404.html'), versionHTML(renderNotFoundPage()));
 
     // Páginas de evento
     const findRelated = buildRelatedFinder(events, today);
@@ -161,7 +166,7 @@ async function main() {
         const batch = events.slice(i, i + WRITE_BATCH);
         await Promise.all(batch.map(async (event) => {
             const { related, title } = findRelated(event);
-            const html = renderEventPage(event, { today, related, relatedTitle: title, DOMParserImpl: DOMParser });
+            const html = versionHTML(renderEventPage(event, { today, related, relatedTitle: title, DOMParserImpl: DOMParser }));
             const dir = path.join(OUT_DIR, eventPath(event));
             await mkdir(dir, { recursive: true });
             await writeFile(path.join(dir, 'index.html'), html);
