@@ -86,39 +86,41 @@ export class SearchManager {
         const { filters, query, searchCriteria } = this.buildQueryParams();
         // "Mostrar más" debe paginar esta misma búsqueda aunque luego se toque el formulario
         this.lastFilters = filters;
+        const filtersText = this.describeSearch(searchCriteria);
+
+        // La agenda de la semana se oculta en cuanto se busca
+        document.getElementById('week-agenda')?.classList.add('is-suppressed');
 
         try {
             LoadingManager.show();
 
             EventsAPI.fetchEvents(query).then(data => {
-                const dateString = searchCriteria.upcomingOnly
-                    ? 'próximos eventos (desde hoy)'
-                    : `${searchCriteria.startDateQuery || 'Cualquier fecha de inicio'} a ${searchCriteria.endDateQuery || 'Cualquier fecha de fin'}`;
-                const searchCriteriaString = [
-                    `Fecha: ${dateString}`,
-                    `Provincia: ${searchCriteria.province}`,
-                    `Comunidad: ${searchCriteria.community}`,
-                    `Ciudad: ${searchCriteria.city}`,
-                    `Tipo: ${searchCriteria.type}`
-                ].join(', ');
-
                 // A partir de aquí se muestran resultados de búsqueda (afecta a "Mostrar más")
                 APP_STATE.isSearching = true;
 
                 if (data.detail) {
-                    EventsRenderer.displayNoResults(data.detail);
                     APP_STATE.totalEvents = 0;
-                    const message = [`No encontramos eventos para: ${searchCriteriaString}`];
-                    if (searchCriteria.upcomingOnly) {
-                        message.push('Solo se han buscado eventos desde hoy. Para ver eventos pasados, marca «Incluir eventos pasados» en Opciones avanzadas o indica un año o unas fechas.');
-                    }
-                    AlertManager.warning(message, 0);
+                    EventsRenderer.setListHeading('Resultados de la búsqueda', {
+                        summary: ['Sin resultados', filtersText].filter(Boolean).join(' · '),
+                        searching: true
+                    });
+                    EventsRenderer.displayNoResults(searchCriteria.upcomingOnly
+                        ? 'No hay eventos próximos que coincidan. Para buscar también eventos pasados, marca «Incluir eventos pasados» en Opciones avanzadas o indica un año o unas fechas.'
+                        : 'No hay eventos que coincidan con la búsqueda.');
                 } else {
-                    const events = data.events;
                     APP_STATE.totalEvents = data.total;
+                    const count = `${data.total} ${data.total === 1 ? 'evento' : 'eventos'}`;
+                    EventsRenderer.setListHeading('Resultados de la búsqueda', {
+                        summary: [count, filtersText].filter(Boolean).join(' · '),
+                        searching: true
+                    });
+                    EventsRenderer.displayEvents(data.events);
+                }
 
-                    AlertManager.success(`¡Listo! Encontramos ${APP_STATE.totalEvents} evento(s) para: ${searchCriteriaString}`, 7000);
-                    EventsRenderer.displayEvents(events);
+                // Llevar la vista a los resultados si quedan fuera de la pantalla
+                const heading = document.getElementById('events-heading');
+                if (heading && heading.getBoundingClientRect().top > window.innerHeight * 0.6) {
+                    heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
 
                 LoadingManager.hide();
@@ -138,6 +140,27 @@ export class SearchManager {
             AlertManager.error(`Ocurrió un error al buscar eventos: ${error.message}`);
             APP_STATE.isSearchInFlight = false;
         }
+    }
+
+    /** Resumen legible de los filtros usados: "Madrid · Presentación · desde hoy". */
+    static describeSearch(criteria) {
+        const parts = [];
+        if (criteria.summary !== 'Cualquier nombre') parts.push(`«${criteria.summary}»`);
+        for (const [value, empty] of [
+            [criteria.province, 'Cualquier provincia'],
+            [criteria.community, 'Cualquier comunidad'],
+            [criteria.city, 'Cualquier ciudad'],
+            [criteria.type, 'Cualquier tipo']
+        ]) {
+            if (value !== empty) parts.push(value);
+        }
+        const { startDateQuery: start, endDateQuery: end } = criteria;
+        if (criteria.upcomingOnly) parts.push('desde hoy');
+        else if (start && end) parts.push(DateUtils.formatEventDate(start, end));
+        else if (start) parts.push(`desde el ${DateUtils.formatEventDate(start, start)}`);
+        else if (end) parts.push(`hasta el ${DateUtils.formatEventDate(end, end)}`);
+        else parts.push('cualquier fecha');
+        return parts.join(' · ');
     }
 
     static resetSearch() {
@@ -228,6 +251,9 @@ export class SearchEventHandlers {
                 });
             }
         });
+
+        // "Quitar búsqueda" junto a los resultados
+        document.getElementById('clear-search')?.addEventListener('click', () => this.handleResetSearch());
 
         // Botón "Mostrar más"
         const loadMoreButton = document.querySelector(CONFIG.SELECTORS.LOAD_MORE_BUTTON);

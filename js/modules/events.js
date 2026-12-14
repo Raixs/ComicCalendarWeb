@@ -191,6 +191,7 @@ export class EventsManager {
         // La lista inicial no es una búsqueda: sin paginación y desde el principio
         APP_STATE.isSearching = false;
         APP_STATE.offset = 0;
+        EventsRenderer.setListHeading('Últimos eventos añadidos');  // también vuelve a mostrar la agenda
 
         try {
             if (showLoader) LoadingManager.show();
@@ -330,6 +331,26 @@ export class EventsManager {
  * Renderizador de eventos
  */
 export class EventsRenderer {
+    /**
+     * Cabecera de la lista de tarjetas: "Últimos eventos añadidos" o "Resultados de la
+     * búsqueda" con un resumen de los filtros y el botón para quitar la búsqueda.
+     * Mientras se muestran resultados de búsqueda, la agenda de la semana se oculta.
+     */
+    static setListHeading(text, { summary = '', searching = false } = {}) {
+        const heading = document.getElementById('events-heading');
+        if (heading) heading.textContent = text;
+
+        const summaryElement = document.getElementById('events-summary');
+        if (summaryElement) {
+            summaryElement.textContent = summary;
+            summaryElement.hidden = !summary;
+        }
+        const clearButton = document.getElementById('clear-search');
+        if (clearButton) clearButton.hidden = !searching;
+
+        document.getElementById('week-agenda')?.classList.toggle('is-suppressed', searching);
+    }
+
     static displayEvents(events, append = false) {
         const eventsContainer = document.querySelector(CONFIG.SELECTORS.EVENTS_CONTAINER);
         if (!eventsContainer) return;

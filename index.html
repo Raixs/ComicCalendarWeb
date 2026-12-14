@@ -74,7 +74,7 @@
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,600..800&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <!-- Tu archivo CSS personalizado -->
@@ -355,6 +355,25 @@
         </div>
     </header>
 
+    <!-- Agenda: esta semana / fin de semana (js/modules/week-agenda.js) -->
+    <section id="week-agenda" class="agenda" aria-labelledby="agenda-title" hidden>
+        <div class="container">
+            <div class="agenda-heading">
+                <p class="agenda-caption">Agenda</p>
+                <h2 id="agenda-title" class="agenda-range"></h2>
+                <div class="agenda-tabs" role="group" aria-label="Periodo"></div>
+            </div>
+            <div class="agenda-filters" role="group" aria-label="Filtrar por provincia"></div>
+            <!-- Escritorio: barra de días para desplazarse por el carrusel -->
+            <div class="agenda-nav" hidden>
+                <button type="button" class="agenda-arrow" data-dir="-1" aria-label="Días anteriores">&#8249;</button>
+                <div class="agenda-daybar" role="group" aria-label="Ir a un día"></div>
+                <button type="button" class="agenda-arrow" data-dir="1" aria-label="Días siguientes">&#8250;</button>
+            </div>
+            <div class="agenda-days"></div>
+        </div>
+    </section>
+
     <!-- Contenido principal -->
     <div class="container">
         <div id="alert-placeholder"></div>
@@ -362,6 +381,15 @@
             <div class="spinner-border" role="status">
                 <span class="visually-hidden">Cargando...</span>
             </div>
+        </div>
+        <div class="events-heading-row">
+            <div>
+                <h2 id="events-heading" class="events-heading">Últimos eventos añadidos</h2>
+                <p id="events-summary" class="events-summary" hidden></p>
+            </div>
+            <button type="button" id="clear-search" class="btn btn-outline-secondary btn-sm" hidden>
+                <span aria-hidden="true">✕</span> Quitar búsqueda
+            </button>
         </div>
         <div id="events" class="row row-cols-1 row-cols-md-3 g-4"></div>
         <div id="pagination-info" class="text-center mt-2"></div>
