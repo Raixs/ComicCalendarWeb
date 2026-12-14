@@ -11,7 +11,9 @@ import { logger } from './logger.js';
 export class ModalManager {
     static async loadModalTemplate(modalName) {
         try {
-            const response = await fetch(`${CONFIG.TEMPLATES_BASE_URL}${modalName}.html`);
+            // En la web generada, la versión de la publicación evita mezclar plantillas antiguas en caché
+            const version = document.querySelector('meta[name="comicplan:version"]')?.content;
+            const response = await fetch(`${CONFIG.TEMPLATES_BASE_URL}${modalName}.html${version ? `?v=${version}` : ''}`);
             if (!response.ok) {
                 throw new Error(`Failed to load template: ${modalName}`);
             }

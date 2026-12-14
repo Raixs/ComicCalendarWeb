@@ -255,7 +255,7 @@
                                     <input type="text" class="form-control" id="event-name"
                                         placeholder="Ej: Salón del Manga de Barcelona, Comic Con Madrid">
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-3 optional-filter">
                                     <label for="month" class="form-label"><i class="fas fa-calendar-alt"></i>
                                         Mes</label>
                                     <select class="form-select" id="month">
@@ -286,7 +286,12 @@
                                     <button type="submit" class="btn btn-primary flex-grow-1">
                                         <i class="fas fa-search"></i> Buscar eventos
                                     </button>
-                                    <button type="button" class="btn btn-outline-secondary"
+                                    <!-- Móvil: muestra el mes y las opciones avanzadas -->
+                                    <button type="button" class="btn btn-outline-secondary more-filters-toggle"
+                                        aria-expanded="false" aria-controls="searchTab">
+                                        <i class="fas fa-sliders-h" aria-hidden="true"></i> Filtros
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary clear-filters-button"
                                         title="Limpiar filtros y mostrar todos los eventos">
                                         <i class="fas fa-undo"></i> Limpiar
                                     </button>
@@ -349,6 +354,17 @@
                                 </div>
                             </form>
                         </div>
+                    </div>
+                    <!-- Atajos de búsqueda (js/modules/search.js) -->
+                    <div class="quick-filters" role="group" aria-label="Atajos de búsqueda">
+                        <span class="quick-filters-label">Atajos:</span>
+                        <button type="button" class="quick-filter" data-quick="today">Hoy</button>
+                        <button type="button" class="quick-filter" data-quick="weekend">Este finde</button>
+                        <button type="button" class="quick-filter" data-quick="next30">Próximos 30 días</button>
+                        <button type="button" class="quick-filter" data-quick="Convención">Convenciones</button>
+                        <button type="button" class="quick-filter" data-quick="Presentación">Presentaciones</button>
+                        <button type="button" class="quick-filter" data-quick="Firma">Firmas</button>
+                        <button type="button" class="quick-filter" data-quick="Exposición">Exposiciones</button>
                     </div>
                 </div>
             </div>

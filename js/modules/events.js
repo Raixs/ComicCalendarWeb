@@ -348,7 +348,24 @@ export class EventsRenderer {
         const clearButton = document.getElementById('clear-search');
         if (clearButton) clearButton.hidden = !searching;
 
-        document.getElementById('week-agenda')?.classList.toggle('is-suppressed', searching);
+        this.setAgendaSuppressed(searching);
+    }
+
+    /**
+     * Oculta la agenda de la semana mientras se ven resultados de búsqueda. Usa el atributo
+     * hidden (no depende de styles.css) y una marca para que la agenda no se vuelva a
+     * mostrar si termina de cargar después de buscar.
+     */
+    static setAgendaSuppressed(suppressed) {
+        const agenda = document.getElementById('week-agenda');
+        if (!agenda) return;
+        agenda.dataset.suppressed = suppressed ? '1' : '';
+        agenda.classList.toggle('is-suppressed', suppressed);
+        if (suppressed) {
+            agenda.hidden = true;
+        } else if (agenda.dataset.loaded === '1') {
+            agenda.hidden = false;
+        }
     }
 
     static displayEvents(events, append = false) {
