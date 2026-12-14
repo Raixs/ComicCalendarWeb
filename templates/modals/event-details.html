@@ -37,14 +37,17 @@
                     <hr>
                     <div class="row">
                         <div class="col-md-4 mb-2">
-                            <button id="addToCalendarBtn" class="btn btn-success w-100">
-                                <i class="fas fa-calendar-plus"></i> Añadir al calendario
-                            </button>
+                            <div class="btn-group w-100" role="group" aria-label="Añadir al calendario">
+                                <a id="googleCalendarLink" class="btn btn-success" href="#" target="_blank" rel="noopener noreferrer">
+                                    <i class="fas fa-calendar-plus" aria-hidden="true"></i> Google Calendar
+                                </a>
+                                <a id="icsCalendarLink" class="btn btn-outline-success" href="#" title="Apple Calendar, Outlook y otros (.ics)">.ics</a>
+                            </div>
                         </div>
                         <div class="col-md-4 mb-2">
-                            <button id="getDirectionsBtn" class="btn btn-info w-100">
-                                <i class="fas fa-directions"></i> Cómo llegar
-                            </button>
+                            <a id="getDirectionsBtn" class="btn btn-info w-100" href="#" target="_blank" rel="noopener noreferrer">
+                                <i class="fas fa-directions" aria-hidden="true"></i> Cómo llegar
+                            </a>
                         </div>
                         <div class="col-md-4 mb-2">
                             <button id="shareEventBtn" class="btn btn-secondary w-100">
@@ -56,6 +59,9 @@
             </div>
             <!-- Pie del modal -->
             <div class="modal-footer">
+                <a id="eventPageLink" class="btn btn-outline-primary me-auto d-none" href="#">
+                    <i class="fas fa-external-link-alt" aria-hidden="true"></i> Ver página del evento
+                </a>
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
                 <!-- Botones de administrador -->
                 <div id="adminButtons" class="d-none">

@@ -4,6 +4,9 @@ import { AuthManager } from './auth.js';
 import { AlertManager, LoadingManager, LastUpdatedManager, MetaManager } from './ui.js';
 import { DateUtils, URLUtils } from './utils.js';
 import { escapeHTML, sanitizeHTML, htmlToText } from './sanitize.js';
+import { eventCardHTML } from './event-card.js';
+import { eventTiming, googleCalendarUrl, icsContent, mapsUrl } from './calendar-links.js';
+import { eventPath } from './slug.js';
 import { logger } from './logger.js';
 
 /**
@@ -270,7 +273,7 @@ export class EventsManager {
             const uploadModal = bootstrap.Modal.getInstance(document.getElementById(CONFIG.MODAL_IDS.UPLOAD_EVENT));
             if (uploadModal) uploadModal.hide();
 
-            AlertManager.success('Evento creado exitosamente');
+            AlertManager.success(['Evento creado exitosamente.', 'La página pública del evento se actualizará en la próxima publicación de la web (puede tardar unas horas).']);
 
             // Recargar eventos
             APP_STATE.offset = 0;
@@ -291,7 +294,7 @@ export class EventsManager {
             const editModal = bootstrap.Modal.getInstance(document.getElementById(CONFIG.MODAL_IDS.EDIT_EVENT));
             if (editModal) editModal.hide();
 
-            AlertManager.success('Evento actualizado exitosamente');
+            AlertManager.success(['Evento actualizado exitosamente.', 'La página pública del evento se actualizará en la próxima publicación de la web (puede tardar unas horas).']);
 
             // Recargar eventos
             this.loadEvents();
@@ -311,7 +314,7 @@ export class EventsManager {
             const deleteModal = bootstrap.Modal.getInstance(document.getElementById(CONFIG.MODAL_IDS.DELETE_EVENT));
             if (deleteModal) deleteModal.hide();
 
-            AlertManager.success('Evento eliminado exitosamente');
+            AlertManager.success(['Evento eliminado exitosamente.', 'Su página pública desaparecerá en la próxima publicación de la web (puede tardar unas horas).']);
 
             // Recargar eventos
             this.loadEvents();
@@ -344,52 +347,7 @@ export class EventsRenderer {
     static createEventCard(event) {
         const eventCard = document.createElement('div');
         eventCard.className = 'col';
-
-        // Procesar descripción para enlaces
-        // Los textos de la API se escapan y la descripción se limpia (solo enlaces y formato básico)
-        const description = event.description || '';
-        const safeDescription = sanitizeHTML(description);
-
-        // Formatear fechas y horas
-        const startTimeFormatted = DateUtils.formatTime(event.start_date);
-        const endTimeFormatted = DateUtils.formatTime(event.end_date);
-        const allDayEvent = DateUtils.isAllDayEvent(startTimeFormatted, endTimeFormatted);
-        const dateDisplay = DateUtils.formatEventDate(event.start_date, event.end_date);
-        const timeDisplay = allDayEvent ? '' : ` (${startTimeFormatted} a ${endTimeFormatted})`;
-
-        eventCard.innerHTML = `
-            <div class="${CONFIG.CSS_CLASSES.CARD}">
-                <div class="card-body d-flex flex-column">
-                    <h5 class="card-title">${escapeHTML(event.summary)}</h5>
-                    <p class="card-text"><i class="fas fa-calendar-alt"></i> <strong>Fecha:</strong> ${dateDisplay}${timeDisplay}</p>
-                    <p class="card-text"><i class="fas fa-map-marker-alt"></i> <strong>Ciudad:</strong> ${escapeHTML(event.city)}, ${escapeHTML(event.community)}</p>
-                    <p class="card-text"><i class="fas fa-map-marker-alt"></i> <strong>Provincia:</strong> ${escapeHTML(event.province)}</p>
-                    <p class="card-text"><i class="fas fa-tag"></i> <strong>Tipo:</strong> ${escapeHTML(event.type)}</p>
-                    <p class="card-text event-description"><i class="fas fa-info-circle"></i> <strong>Información:</strong> ${safeDescription}</p>
-                    ${description.length > 200 ? `<a href="#" class="show-more mt-auto">Mostrar más</a>` : ''}
-                </div>
-                <div class="card-footer d-flex justify-content-between align-items-center">
-                    <div>
-                        <button class="btn btn-primary btn-sm view-details-btn">
-                            <i class="fas fa-info-circle"></i> Ver detalles
-                        </button>
-                        <button class="btn btn-secondary btn-sm share-event-btn">
-                            <i class="fas fa-share-alt"></i> Compartir
-                        </button>
-                    </div>
-                    ${AuthManager.isAuthenticated() ? `
-                        <div>
-                            <button class="btn btn-warning btn-sm me-2 edit-event-btn">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button class="btn btn-danger btn-sm delete-event-btn">
-                                <i class="fas fa-trash-alt"></i>
-                            </button>
-                        </div>
-                    ` : ''}
-                </div>
-            </div>
-        `;
+        eventCard.innerHTML = eventCardHTML(event, { isAdmin: AuthManager.isAuthenticated() });
 
         // Añadir event listeners
         this.attachEventCardListeners(eventCard, event);
@@ -398,11 +356,17 @@ export class EventsRenderer {
     }
 
     static attachEventCardListeners(eventCard, event) {
-        // Click en la tarjeta para mostrar detalles
+        // Click en la tarjeta (o en su título) para abrir el modal de detalles.
+        // El título es un enlace real a la página del evento: con Ctrl/Cmd/Mayús o
+        // clic central se abre la página; los enlaces de la descripción se respetan.
         eventCard.addEventListener('click', (e) => {
-            if (!e.target.closest('button')) {
-                this.showEventDetails(event);
-            }
+            if (e.target.closest('button')) return;
+            const link = e.target.closest('a');
+            const isOwnLink = link && (link.classList.contains('event-title-link') || link.classList.contains('show-more'));
+            if (link && !isOwnLink) return;
+            if (isOwnLink && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return;
+            e.preventDefault();
+            this.showEventDetails(event);
         });
 
         // Botón ver detalles
@@ -431,16 +395,6 @@ export class EventsRenderer {
             deleteBtn?.addEventListener('click', (e) => {
                 e.stopPropagation();
                 window.confirmDeleteEvent(event.id);
-            });
-        }
-
-        // Botón "Mostrar más" en descripción
-        if ((event.description || '').length > 200) {
-            const showMoreBtn = eventCard.querySelector('.show-more');
-            showMoreBtn?.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                this.showEventDetails(event);
             });
         }
     }
@@ -489,7 +443,7 @@ export class EventsRenderer {
         this.setupModalButtons(event);
 
         // Actualizar URL y meta tags
-        URLUtils.updateURL(event.id);
+        URLUtils.updateURL(event);
         MetaManager.updateForEvent({
             ...event,
             formattedDate: dateDisplay
@@ -517,37 +471,28 @@ export class EventsRenderer {
     }
 
     static setupModalButtons(event) {
-        // Botón "Añadir al calendario"
-        const addToCalendarBtn = document.getElementById('addToCalendarBtn');
-        const atcbData = {
-            name: event.summary,
-            description: htmlToText(event.description),
-            startDate: DateUtils.datePart(event.start_date),
-            endDate: DateUtils.datePart(event.end_date),
-            options: ['Google', 'Outlook.com', 'Apple', 'iCal'],
-            timeZone: CONFIG.DATE_CONFIG.TIMEZONE
-        };
-
-        const startTime = DateUtils.formatTime(event.start_date);
-        const endTime = DateUtils.formatTime(event.end_date);
-        if (!DateUtils.isAllDayEvent(startTime, endTime)) {
-            atcbData.startTime = startTime;
-            atcbData.endTime = endTime;
+        // Añadir al calendario: enlaces a Google Calendar y fichero .ics (sin librerías externas)
+        const timing = eventTiming(event);
+        const pageUrl = URLUtils.eventURL(event);
+        const plainDescription = htmlToText(event.description);
+        const googleLink = document.getElementById('googleCalendarLink');
+        const icsLink = document.getElementById('icsCalendarLink');
+        if (googleLink) googleLink.href = googleCalendarUrl(event, timing, pageUrl, plainDescription);
+        if (icsLink) {
+            icsLink.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsContent(event, timing, pageUrl, plainDescription))}`;
+            icsLink.download = `comicplan-evento-${event.id}.ics`;
         }
 
-        if (typeof atcb_action === 'function') {
-            addToCalendarBtn.onclick = () => atcb_action(atcbData);
-        } else {
-            addToCalendarBtn.onclick = () => {
-                console.warn('Add to Calendar library not loaded');
-                AlertManager.warning('Función de calendario no disponible');
-            };
+        // Enlace a la página del evento (solo en la web generada, donde existe)
+        const pageLink = document.getElementById('eventPageLink');
+        if (pageLink) {
+            pageLink.href = eventPath(event);
+            pageLink.classList.toggle(CONFIG.CSS_CLASSES.HIDDEN, !URLUtils.hasEventPages());
         }
 
         // Botón de direcciones
-        document.getElementById('getDirectionsBtn').onclick = () => {
-            window.getDirections(event);
-        };
+        const directionsLink = document.getElementById('getDirectionsBtn');
+        if (directionsLink) directionsLink.href = mapsUrl(event);
 
         // Botón de compartir
         document.getElementById('shareEventBtn').onclick = () => {

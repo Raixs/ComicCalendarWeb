@@ -17,7 +17,8 @@ import { DOMParser } from 'linkedom';
 
 import { DateUtils } from '../js/modules/utils.js';
 import { eventPath } from '../js/modules/slug.js';
-import { SITE_URL, renderEventPage, isIndexable, eventTiming } from './lib/event-page.mjs';
+import { eventCardHTML } from '../js/modules/event-card.js';
+import { SITE_URL, renderEventPage, renderNotFoundPage, isIndexable, eventTiming } from './lib/event-page.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.resolve(ROOT, process.env.OUT_DIR || '_site');
@@ -26,7 +27,9 @@ const EVENTS_FILE = process.env.EVENTS_FILE;
 const LIMIT = Number(process.env.LIMIT) || 0;
 
 // Lo que se publica tal cual de la web actual
-const STATIC_ENTRIES = ['index.html', '404.html', 'styles.css', 'robots.txt', 'CNAME', 'js', 'templates', 'images'];
+const STATIC_ENTRIES = ['index.html', 'styles.css', 'robots.txt', 'CNAME', 'js', 'templates', 'images'];
+// Tarjetas que se pintan en el HTML de la portada (las mismas que pide al cargar: las 21 más recientes)
+const PRERENDERED_CARDS = 21;
 const RELATED_COUNT = 6;
 const WRITE_BATCH = 200;
 
@@ -131,11 +134,23 @@ async function main() {
         if (await exists(source)) await cp(source, path.join(OUT_DIR, entry), { recursive: true });
     }
 
-    // Marca la portada como "web con páginas de evento": app.js redirige entonces
-    // los enlaces antiguos ?id=N a /eventos/<slug>-<id>/
+    // Portada: se marca como "web con páginas de evento" (app.js usa entonces las URLs
+    // /eventos/... y redirige los enlaces antiguos ?id=N) y se pintan las primeras tarjetas
+    // en el HTML, para que se vean antes del JavaScript y Google siga sus enlaces.
     const indexFile = path.join(OUT_DIR, 'index.html');
-    const indexHTML = await readFile(indexFile, 'utf8');
-    await writeFile(indexFile, indexHTML.replace('</head>', '    <meta name="comicplan:event-pages" content="1">\n</head>'));
+    const latest = [...events].sort((a, b) => b.id - a.id).slice(0, PRERENDERED_CARDS);
+    const cards = latest
+        .map((event) => `<div class="col">${eventCardHTML(event, { DOMParserImpl: DOMParser })}</div>`)
+        .join('\n');
+    const eventsContainer = '<div id="events" class="row row-cols-1 row-cols-md-3 g-4"></div>';
+    let indexHTML = await readFile(indexFile, 'utf8');
+    if (!indexHTML.includes(eventsContainer)) throw new Error('index.html: no se encuentra el contenedor #events');
+    indexHTML = indexHTML
+        .replace('</head>', '    <meta name="comicplan:event-pages" content="1">\n</head>')
+        .replace(eventsContainer, eventsContainer.replace('></div>', `>\n${cards}\n</div>`));
+    await writeFile(indexFile, indexHTML);
+
+    await writeFile(path.join(OUT_DIR, '404.html'), renderNotFoundPage());
 
     // Páginas de evento
     const findRelated = buildRelatedFinder(events, today);
