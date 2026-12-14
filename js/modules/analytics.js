@@ -166,31 +166,6 @@ export class CookieConsentManager {
 }
 
 /**
- * Gestor de funcionalidades adicionales web
- */
-export class WebFeaturesManager {
-    static setupCalendarIntegration() {
-        // Cargar script de "Add to Calendar" si no está cargado
-        if (typeof atcb_action === 'undefined') {
-            this.loadCalendarScript();
-        }
-    }
-
-    static loadCalendarScript() {
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/add-to-calendar-button@2';
-        script.async = true;
-        script.defer = true;
-        document.head.appendChild(script);
-    }
-
-    static initializeThirdPartyServices() {
-        this.setupCalendarIntegration();
-        // Aquí se pueden añadir otras integraciones de terceros
-    }
-}
-
-/**
  * Inicializador de servicios
  */
 export class ServicesInitializer {
@@ -198,6 +173,5 @@ export class ServicesInitializer {
         AnalyticsManager.initialize();
         CookieConsentManager.initialize();
         CookieConsentManager.setupEventListeners();
-        WebFeaturesManager.initializeThirdPartyServices();
     }
 }

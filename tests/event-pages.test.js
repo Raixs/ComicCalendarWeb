@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import { DOMParser } from 'linkedom';
 import { slugify, eventPath, eventIdFromPath } from '../js/modules/slug.js';
 import {
-    eventTiming, eventStatus, isIndexable, isPast, placeName, googleCalendarUrl, icsContent, renderEventPage
+    eventTiming, eventStatus, isIndexable, isPast, placeName, googleCalendarUrl, icsContent, renderEventPage,
+    renderNotFoundPage
 } from '../scripts/lib/event-page.mjs';
+import { eventCardHTML } from '../js/modules/event-card.js';
 
 const baseEvent = {
     id: 11583,
@@ -154,5 +156,36 @@ describe('renderEventPage', () => {
         const json = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1];
         assert.doesNotMatch(json, /<\/script/);
         assert.equal(JSON.parse(json)['@graph'][0].name, hostile.summary);
+    });
+});
+
+describe('integración con la portada', () => {
+    it('la tarjeta enlaza a la página del evento y escapa los textos', () => {
+        const html = eventCardHTML({ ...baseEvent, summary: '<b>Malo</b>' }, { DOMParserImpl: DOMParser });
+        assert.match(html, /<a href="\/eventos\/b-malo-b-11583\/" class="event-title-link">&lt;b&gt;Malo&lt;\/b&gt;<\/a>/);
+        assert.doesNotMatch(html, /edit-event-btn/);
+        assert.match(eventCardHTML(baseEvent, { isAdmin: true, DOMParserImpl: DOMParser }), /edit-event-btn/);
+    });
+
+    it('"Mostrar más" también enlaza a la página', () => {
+        const html = eventCardHTML({ ...baseEvent, description: 'x'.repeat(250) }, { DOMParserImpl: DOMParser });
+        assert.match(html, /<a href="\/eventos\/carlos-puerta-en-madrid-11583\/" class="show-more mt-auto">Mostrar más<\/a>/);
+    });
+
+    it('la página de evento lleva el menú, el banner de cookies y el script común', () => {
+        const html = renderEventPage(baseEvent, { today: '2026-12-06', DOMParserImpl: DOMParser });
+        assert.match(html, /<a href="\/#contacto">Contacto<\/a>/);
+        assert.match(html, /id="cookie-banner"[^>]*hidden/);
+        assert.match(html, /<script type="module" src="\/js\/event-page\.js"><\/script>/);
+        // Sin scripts en línea aparte del JSON-LD
+        const inline = html.match(/<script(?![^>]*src=)[^>]*>/g) || [];
+        assert.deepEqual(inline, ['<script type="application/ld+json">']);
+    });
+
+    it('la 404 generada tiene noindex y el script que resuelve eventos', () => {
+        const html = renderNotFoundPage();
+        assert.match(html, /<meta name="robots" content="noindex">/);
+        assert.match(html, /\/js\/not-found\.js/);
+        assert.match(html, /id="cookie-banner"/);
     });
 });

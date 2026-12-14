@@ -3,71 +3,17 @@
 import { DateUtils } from '../../js/modules/utils.js';
 import { escapeHTML, sanitizeHTML, htmlToText } from '../../js/modules/sanitize.js';
 import { eventPath } from '../../js/modules/slug.js';
+import {
+    eventTiming, googleCalendarUrl, icsContent, mapsUrl, isoDate, truncate
+} from '../../js/modules/calendar-links.js';
+
+export { eventTiming, googleCalendarUrl, icsContent, mapsUrl };
 
 export const SITE_URL = 'https://comicplan.com';
 const OG_IMAGE = `${SITE_URL}/images/og-image.png`;
-const TIMEZONE = 'Europe/Madrid';
 
 // Meses de margen para seguir indexando un evento ya pasado
 const INDEX_PAST_DAYS = 365;
-
-/* ------------------------------------------------------------------ */
-/* Fechas                                                              */
-/* ------------------------------------------------------------------ */
-
-const pad = (n) => String(n).padStart(2, '0');
-
-/** Desfase de Madrid respecto a UTC (minutos) en esa hora local. */
-function madridOffsetMinutes(p) {
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: TIMEZONE, timeZoneName: 'longOffset' })
-        .formatToParts(new Date(Date.UTC(p.year, p.month, p.day, p.hours, p.minutes)));
-    const name = parts.find((part) => part.type === 'timeZoneName')?.value || 'GMT';
-    const match = /GMT([+-])(\d{2}):(\d{2})/.exec(name);
-    return match ? (match[1] === '+' ? 1 : -1) * (Number(match[2]) * 60 + Number(match[3])) : 0;
-}
-
-function offsetString(minutes) {
-    const sign = minutes >= 0 ? '+' : '-';
-    const abs = Math.abs(minutes);
-    return `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
-}
-
-/** Fecha y hora UTC (Date) de una fecha "YYYY-MM-DD HH:MM:SS" en hora de Madrid. */
-function madridToUTC(p) {
-    return new Date(Date.UTC(p.year, p.month, p.day, p.hours, p.minutes, p.seconds) - madridOffsetMinutes(p) * 60000);
-}
-
-const isoDate = (p) => `${p.year}-${pad(p.month + 1)}-${pad(p.day)}`;
-const compactDate = (p) => `${p.year}${pad(p.month + 1)}${pad(p.day)}`;
-const compactUTC = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-
-function nextDay(p) {
-    const d = new Date(Date.UTC(p.year, p.month, p.day + 1));
-    return { year: d.getUTCFullYear(), month: d.getUTCMonth(), day: d.getUTCDate(), hours: 0, minutes: 0, seconds: 0 };
-}
-
-/** Información de fechas lista para pintar y para los datos estructurados. */
-export function eventTiming(event) {
-    const start = DateUtils.parseDateTime(event.start_date);
-    const end = DateUtils.parseDateTime(event.end_date) || start;
-    const startTime = DateUtils.formatTime(event.start_date);
-    const endTime = DateUtils.formatTime(event.end_date || event.start_date);
-    const allDay = DateUtils.isAllDayEvent(startTime, endTime);
-
-    return {
-        start,
-        end,
-        allDay,
-        dateText: DateUtils.formatEventDate(event.start_date, event.end_date),
-        timeText: allDay ? 'Todo el día' : `${startTime} a ${endTime}`,
-        // schema.org: solo fecha si es de día completo; si no, fecha y hora con desfase de Madrid
-        schemaStart: allDay ? isoDate(start)
-            : `${isoDate(start)}T${pad(start.hours)}:${pad(start.minutes)}:00${offsetString(madridOffsetMinutes(start))}`,
-        schemaEnd: allDay ? isoDate(end)
-            : `${isoDate(end)}T${pad(end.hours)}:${pad(end.minutes)}:00${offsetString(madridOffsetMinutes(end))}`,
-        endDay: isoDate(end)
-    };
-}
 
 /* ------------------------------------------------------------------ */
 /* Reglas de contenido                                                 */
@@ -107,64 +53,6 @@ export function placeName(address, city) {
         return city || first || 'Lugar del evento';
     }
     return first;
-}
-
-function truncate(text, max) {
-    if (text.length <= max) return text;
-    const cut = text.slice(0, max - 1);
-    return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 20)).replace(/[\s,.;:]+$/, '')}…`;
-}
-
-/* ------------------------------------------------------------------ */
-/* Enlaces de calendario y mapa                                        */
-/* ------------------------------------------------------------------ */
-
-function calendarRange(timing) {
-    if (timing.allDay) {
-        return { start: compactDate(timing.start), end: compactDate(nextDay(timing.end)) };
-    }
-    return { start: compactUTC(madridToUTC(timing.start)), end: compactUTC(madridToUTC(timing.end)) };
-}
-
-export function googleCalendarUrl(event, timing, pageUrl, plainDescription) {
-    const range = calendarRange(timing);
-    const params = new URLSearchParams({
-        action: 'TEMPLATE',
-        text: event.summary,
-        dates: `${range.start}/${range.end}`,
-        details: truncate(`${plainDescription}\n\n${pageUrl}`.trim(), 1500),
-        location: event.address || event.city || ''
-    });
-    return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
-const icsEscape = (text) => String(text ?? '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
-
-export function icsContent(event, timing, pageUrl, plainDescription) {
-    const range = calendarRange(timing);
-    const dateLines = timing.allDay
-        ? [`DTSTART;VALUE=DATE:${range.start}`, `DTEND;VALUE=DATE:${range.end}`]
-        : [`DTSTART:${range.start}`, `DTEND:${range.end}`];
-    return [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'PRODID:-//ComicPlan//Eventos de comic//ES',
-        'BEGIN:VEVENT',
-        `UID:evento-${event.id}@comicplan.com`,
-        `DTSTAMP:${compactUTC(new Date())}`,
-        ...dateLines,
-        `SUMMARY:${icsEscape(event.summary)}`,
-        `LOCATION:${icsEscape(event.address || event.city)}`,
-        `DESCRIPTION:${icsEscape(truncate(`${plainDescription}\n\n${pageUrl}`.trim(), 1500))}`,
-        `URL:${pageUrl}`,
-        'END:VEVENT',
-        'END:VCALENDAR'
-    ].join('\r\n');
-}
-
-export function mapsUrl(event) {
-    const query = [event.address, event.city].filter(Boolean).join(', ') || event.city || '';
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -207,6 +95,97 @@ export function eventStructuredData(event, { timing, pageUrl, plainDescription }
     // "<" escapado para que el JSON no pueda cerrar la etiqueta <script>
     return JSON.stringify({ '@context': 'https://schema.org', '@graph': [event_, breadcrumb] }, null, 2)
         .replace(/</g, '\\u003c');
+}
+
+/* ------------------------------------------------------------------ */
+/* Cabecera, pie y cookies (comunes a las páginas generadas)           */
+/* ------------------------------------------------------------------ */
+
+/** Cabecera con el mismo menú que la portada (los modales se abren en la portada con #...). */
+export function siteHeader() {
+    return `    <header class="site-header bg-primary shadow">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
+            <a class="navbar-brand" href="/">
+                <img src="/images/icons/logo1.png" alt="ComicPlan" width="180" height="40" style="height: 40px; width: auto;">
+            </a>
+            <nav class="site-nav" aria-label="Principal">
+                <a href="/">Eventos</a>
+                <a href="https://blog.comicplan.com/" target="_blank" rel="noopener">Blog</a>
+                <a href="/#bot-telegram">Bot Telegram</a>
+                <a href="/#graficas">Gráficas</a>
+                <a href="/#contacto">Contacto</a>
+            </nav>
+        </div>
+    </header>`;
+}
+
+/** Pie, banner de cookies y script común (cookies, Analytics con consentimiento y compartir). */
+export function siteFooter() {
+    return `    <footer class="bg-primary text-white text-center py-4 mt-5">
+        <div class="container">
+            <p class="mb-2">ComicPlan · Calendario de eventos de cómic en España</p>
+            <p class="mb-2">
+                <a href="https://www.instagram.com/comicplan" class="text-white" target="_blank" rel="noopener">Instagram</a> ·
+                <a href="https://github.com/Raixs/ComicCalendarWeb" class="text-white" target="_blank" rel="noopener">Colabora en GitHub</a>
+            </p>
+            <p class="mb-0">
+                <a href="/#politica-cookies" class="text-white">Política de cookies</a> ·
+                <button type="button" class="btn btn-link text-white p-0 align-baseline" data-cookie-settings>Configurar cookies</button>
+            </p>
+        </div>
+    </footer>
+
+    <div class="cookie-banner shadow-lg" id="cookie-banner" role="region" aria-label="Aviso de cookies" hidden>
+        <div class="container d-flex flex-column flex-md-row align-items-md-center gap-3 py-3">
+            <p class="mb-0 flex-grow-1">Usamos cookies analíticas (Google Analytics) para saber cómo se usa la web, solo si las aceptas. <a href="/#politica-cookies">Política de cookies</a></p>
+            <div class="d-flex gap-2 flex-shrink-0">
+                <button type="button" class="btn btn-outline-light btn-sm" data-cookie-consent="necessary">Aceptar solo necesarias</button>
+                <button type="button" class="btn btn-light btn-sm" data-cookie-consent="all">Aceptar todas</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="/js/event-page.js"></script>`;
+}
+
+/**
+ * Página 404 (la publica el generador; GitHub Pages la sirve en cualquier ruta que no exista).
+ * js/not-found.js resuelve las URLs de evento sin página.
+ */
+export function renderNotFoundPage() {
+    return `<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Página no encontrada | ComicPlan</title>
+    <meta name="robots" content="noindex">
+    <link rel="preconnect" href="https://api.comicplan.com" crossorigin>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <meta name="theme-color" content="#111d33">
+    <link rel="icon" href="/images/icons/favicon.ico" sizes="any">
+    <link rel="icon" href="/images/icons/favicon.svg" type="image/svg+xml">
+</head>
+
+<body class="event-page">
+${siteHeader()}
+
+    <main class="container py-5" id="not-found">
+        <h1 class="h2 fw-bold">Página no encontrada</h1>
+        <p class="lead">La página que buscas no existe o ha cambiado de dirección.</p>
+        <p><a class="btn btn-primary" href="/">Ver los próximos eventos de cómic</a></p>
+    </main>
+
+${siteFooter()}
+    <!-- Si la URL es de un evento, lo busca en la API (título cambiado o evento aún sin página) -->
+    <script type="module" src="/js/not-found.js"></script>
+</body>
+
+</html>
+`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -299,14 +278,7 @@ ${eventStructuredData(event, { timing, pageUrl, plainDescription })}
 </head>
 
 <body class="event-page">
-    <nav class="navbar navbar-dark bg-primary shadow">
-        <div class="container">
-            <a class="navbar-brand" href="/">
-                <img src="/images/icons/logo1.png" alt="ComicPlan" width="180" height="40" style="height: 40px; width: auto; margin: -10px 0;">
-            </a>
-            <a class="btn btn-light btn-sm" href="/">Todos los eventos</a>
-        </div>
-    </nav>
+${siteHeader()}
 
     <main class="container py-4">
         <nav aria-label="Ruta de navegación">
@@ -325,7 +297,7 @@ ${eventStructuredData(event, { timing, pageUrl, plainDescription })}
                     ${past ? '<span class="badge text-bg-light border">Evento pasado</span>' : ''}
                 </div>
                 <h1 class="h2 fw-bold">${escapeHTML(event.summary)}</h1>
-                ${past ? '<p class="alert alert-secondary py-2">Este evento ya se ha celebrado. <a href="/">Mira los próximos eventos</a>.</p>' : ''}
+                ${past ? '<p class="past-notice">Este evento ya se ha celebrado. <a href="/">Mira los próximos eventos</a>.</p>' : ''}
 
                 <dl class="row event-facts mt-3 mb-0">
                     <dt class="col-sm-3">Fecha</dt>
@@ -359,30 +331,7 @@ ${eventStructuredData(event, { timing, pageUrl, plainDescription })}
         <p class="mt-5"><a href="/" class="btn btn-primary">Ver todos los eventos de cómic</a></p>
     </main>
 
-    <footer class="bg-primary text-white text-center py-4 mt-5">
-        <div class="container">
-            <p class="mb-1">ComicPlan · Calendario de eventos de cómic en España</p>
-            <p class="mb-0"><a href="/" class="text-white">comicplan.com</a></p>
-        </div>
-    </footer>
-
-    <script>
-        (function () {
-            var button = document.getElementById('share-button');
-            if (!button) return;
-            button.addEventListener('click', function () {
-                var url = button.getAttribute('data-url');
-                var title = button.getAttribute('data-title');
-                if (navigator.share) {
-                    navigator.share({ title: title, url: url }).catch(function () {});
-                } else if (navigator.clipboard) {
-                    navigator.clipboard.writeText(url).then(function () {
-                        button.textContent = 'Enlace copiado';
-                    });
-                }
-            });
-        })();
-    </script>
+${siteFooter()}
 </body>
 
 </html>

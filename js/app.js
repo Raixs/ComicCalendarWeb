@@ -33,7 +33,9 @@ class ComicCalendarApp {
             // Lanzar la petición de eventos antes que nada: es la más lenta y no depende de nada
             const eventsRequest = EventsManager.prefetchEvents();
 
-            // Pintar al instante los últimos eventos guardados (si los hay) mientras llega la respuesta
+            // La web generada ya trae las primeras tarjetas en el HTML; si no, se pintan
+            // al instante los últimos eventos guardados (si los hay) mientras llega la respuesta
+            const hasPrerenderedEvents = Boolean(document.querySelector(`${CONFIG.SELECTORS.EVENTS_CONTAINER} .event-card`));
             const hasCachedEvents = EventsManager.renderCachedEvents();
 
             // Modales y validación del token en paralelo con la petición de eventos
@@ -48,8 +50,15 @@ class ComicCalendarApp {
             // Configurar event listeners
             this.setupEventListeners();
 
+            // Enlaces desde las páginas de evento a los modales de la portada (/#contacto, /#graficas...)
+            this.openModalFromHash();
+            window.addEventListener('hashchange', () => this.openModalFromHash());
+
             // Pintar los eventos frescos (ya con el estado de autenticación resuelto)
-            await EventsManager.loadEvents({ request: eventsRequest, showLoader: !hasCachedEvents });
+            await EventsManager.loadEvents({
+                request: eventsRequest,
+                showLoader: !(hasCachedEvents || hasPrerenderedEvents)
+            });
 
             // Comprobar si hay un ID de evento en la URL
             await this.handleURLEventId();
@@ -158,6 +167,23 @@ class ComicCalendarApp {
      * Manejar ID de evento en la URL
      */
     /**
+     * Abre el modal correspondiente a la almohadilla de la URL (#contacto, #graficas,
+     * #bot-telegram, #politica-cookies). Las páginas de evento enlazan así a la portada.
+     */
+    openModalFromHash() {
+        const modals = {
+            '#contacto': CONFIG.MODAL_IDS.CONTACT,
+            '#graficas': CONFIG.MODAL_IDS.GRAPHS,
+            '#bot-telegram': CONFIG.MODAL_IDS.TELEGRAM_BOT,
+            '#politica-cookies': CONFIG.MODAL_IDS.COOKIES_POLICY
+        };
+        const modalId = modals[window.location.hash];
+        if (!modalId) return;
+        history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}`);
+        ModalManager.show(modalId);
+    }
+
+    /**
      * Los enlaces compartidos antes de existir las páginas de evento (comicplan.com/?id=N)
      * redirigen a /eventos/<slug>-<id>/. Solo en la web generada (scripts/build-site.mjs
      * añade la meta "comicplan:event-pages"); sirviendo el repo tal cual se abre el modal.
@@ -209,7 +235,6 @@ class ComicCalendarApp {
 
         // Funciones de utilidad (usadas en tarjetas)
         window.shareEvent = (event) => ShareUtils.shareEvent(event);
-        window.getDirections = (event) => ShareUtils.getDirections(event);
 
         // Funciones de gráficas (usadas con onclick en templates/modals/graphs.html)
         window.loadGraph = (type) => GraphsManager.loadGraph(type);

@@ -1,6 +1,6 @@
 // Módulo de gestión de UI y alertas
 import { CONFIG } from '../config.js';
-import { DOMUtils } from './utils.js';
+import { DOMUtils, DateUtils, URLUtils } from './utils.js';
 import { logger } from './logger.js';
 
 /**
@@ -199,10 +199,11 @@ export class ShareUtils {
     }
 
     static async shareEvent(event) {
-        const eventUrl = `${window.location.origin}?id=${event.id}`;
+        const eventUrl = URLUtils.eventURL(event);
+        const dateText = DateUtils.formatEventDate(event.start_date, event.end_date);
         const shareData = {
             title: event.summary,
-            text: `${event.summary} - ${event.formattedDate} en ${event.city}, ${event.province}.`,
+            text: `${event.summary} - ${dateText} en ${event.city}, ${event.province}.`,
             url: eventUrl
         };
 
@@ -221,11 +222,5 @@ export class ShareUtils {
                 AlertManager.error('No se pudo compartir el evento');
             }
         }
-    }
-
-    static getDirections(event) {
-        const address = encodeURIComponent(`${event.address}, ${event.city}, ${event.province}, España`);
-        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${address}`;
-        window.open(mapsUrl, '_blank');
     }
 }

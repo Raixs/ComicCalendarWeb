@@ -1,5 +1,6 @@
 // Módulo de utilidades generales
 import { CONFIG } from '../config.js';
+import { eventPath } from './slug.js';
 
 /**
  * Utilidades para manejo de fechas
@@ -275,12 +276,40 @@ export class URLUtils {
         return urlParams.get(param);
     }
 
-    static updateURL(eventId) {
-        history.pushState(null, '', `?id=${eventId}`);
+    /**
+     * ¿Es la web generada, con páginas /eventos/<slug>-<id>/? (scripts/build-site.mjs
+     * añade esta meta a la portada). Sirviendo el repo tal cual no existen esas páginas.
+     */
+    static hasEventPages() {
+        return Boolean(document.querySelector('meta[name="comicplan:event-pages"]'));
     }
 
-    static resetURL() {
-        history.replaceState(null, '', window.location.pathname);
+    /** URL pública de un evento: su página, o ?id= si no hay páginas generadas. */
+    static eventURL(event) {
+        return this.hasEventPages()
+            ? `${window.location.origin}${eventPath(event)}`
+            : `${window.location.origin}/?id=${event.id}`;
+    }
+
+    /** ¿La URL actual es la de un evento (página o enlace antiguo ?id=)? */
+    static isEventURL() {
+        return window.location.pathname.startsWith('/eventos/')
+            || new URLSearchParams(window.location.search).has('id');
+    }
+
+    /** Al abrir el modal de un evento, la URL pasa a ser la de su página. */
+    static updateURL(event) {
+        if (!this.isEventURL()) {
+            this.urlBeforeModal = `${window.location.pathname}${window.location.search}`;
+        }
+        const target = this.hasEventPages() ? eventPath(event) : `/?id=${event.id}`;
+        history.pushState({ eventModal: event.id }, '', target);
+    }
+
+    /** Al cerrar el modal se vuelve a la URL en la que se estaba. */
+    static restoreURL() {
+        if (!this.isEventURL()) return;
+        history.replaceState(null, '', this.urlBeforeModal || '/');
     }
 
     static encodeForURL(text) {

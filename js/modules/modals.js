@@ -1,8 +1,8 @@
 // Módulo de gestión de modales
 import { CONFIG, APP_STATE } from '../config.js';
 import { EventsManager } from './events.js';
-import { AlertManager } from './ui.js';
-import { DateUtils } from './utils.js';
+import { AlertManager, MetaManager } from './ui.js';
+import { DateUtils, URLUtils } from './utils.js';
 import { logger } from './logger.js';
 
 /**
@@ -311,13 +311,25 @@ export class ModalEventHandlers {
             eventDetailsModal.addEventListener('hidden.bs.modal', function () {
                 logger.debug('🔄 Modal cerrado - limpiando estado...');
                 
-                // Restablecer URL cuando se cierra el modal
-                history.replaceState(null, '', window.location.pathname);
+                // Volver a la URL y al título de la portada
+                URLUtils.restoreURL();
+                MetaManager.resetMeta();
                 
                 // Usar el método de limpieza centralizado con pequeño delay
                 setTimeout(() => {
                     ModalManager.cleanupModalState();
                 }, 100);
+            });
+
+            // Botón "atrás" con el modal abierto: se cierra el modal.
+            // "Adelante" hasta la URL de un evento: se recarga (en la web generada abre su página).
+            window.addEventListener('popstate', () => {
+                const isOpen = eventDetailsModal.classList.contains('show');
+                if (!URLUtils.isEventURL() && isOpen) {
+                    bootstrap.Modal.getInstance(eventDetailsModal)?.hide();
+                } else if (URLUtils.isEventURL() && !isOpen) {
+                    window.location.reload();
+                }
             });
 
             // Listener adicional para casos donde el modal se oculta sin activar hidden.bs.modal

@@ -13,8 +13,7 @@ export default [
             sourceType: 'module',
             globals: {
                 ...globals.browser,
-                bootstrap: 'readonly',  // Bootstrap bundle (CDN)
-                atcb_action: 'readonly' // add-to-calendar-button (CDN)
+                bootstrap: 'readonly'   // Bootstrap bundle (CDN)
             }
         },
         rules: {
