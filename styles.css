@@ -835,3 +835,404 @@ header.site-header.bg-primary {
     padding: 0.6rem 0.9rem;
     color: var(--ink);
 }
+
+/*
+ * Agenda de la portada (esta semana / fin de semana): agenda impresa por días. Archivo condensada para los
+ * números de día, tintas de imprenta para el tipo de evento y cartela amarilla.
+ */
+.agenda {
+    --ink-magenta: #ea1289;
+    --ink-cyan: #00a0dc;
+    --ink-yellow: #fbe269;
+    --ink-black: var(--navy-950);
+    --agenda-gap: 1.25rem;
+    margin: -1.5rem 0 2.5rem;
+    padding: 2rem 0 1.5rem;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+}
+
+.agenda-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.agenda-caption {
+    display: inline-block;
+    margin: 0;
+    padding: 0.3rem 0.75rem;
+    background: var(--ink-yellow);
+    color: var(--ink-black);
+    border: 2px solid var(--ink-black);
+    box-shadow: 3px 3px 0 var(--ink-black);
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-stretch: 75%;
+    font-variation-settings: "wdth" 75;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.agenda-range {
+    margin: 0;
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 62;
+    font-weight: 800;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    color: var(--ink-black);
+    line-height: 1;
+}
+
+.agenda-tabs {
+    display: inline-flex;
+    margin-left: auto;
+    border: 2px solid var(--ink-black);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.agenda-tab {
+    border: 0;
+    background: var(--surface);
+    color: var(--ink-black);
+    font-weight: 700;
+    padding: 0.35rem 0.9rem;
+}
+
+.agenda-tab + .agenda-tab {
+    border-left: 2px solid var(--ink-black);
+}
+
+.agenda-tab.active {
+    background: var(--ink-black);
+    color: #fff;
+}
+
+.agenda-filters {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    margin-bottom: 1.25rem;
+    scrollbar-width: thin;
+}
+
+.agenda-chip {
+    flex: 0 0 auto;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 0.3rem 0.8rem;
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.agenda-chip:hover {
+    border-color: var(--magenta-700);
+}
+
+.agenda-chip.active {
+    background: var(--magenta-700);
+    border-color: var(--magenta-700);
+    color: #fff;
+}
+
+.agenda-chip-count {
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+/* Móvil: días apilados */
+.agenda-days {
+    display: grid;
+    gap: var(--agenda-gap);
+}
+
+/* Barra de días + flechas (solo escritorio, cuando los días no caben) */
+.agenda-nav {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.agenda-nav[hidden] {
+    display: none;
+}
+
+.agenda-arrow {
+    flex: 0 0 2.5rem;
+    border: 2px solid var(--ink-black);
+    border-radius: 0.55rem;
+    background: var(--surface);
+    color: var(--ink-black);
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+.agenda-arrow:hover:not(:disabled) {
+    background: var(--ink-black);
+    color: #fff;
+}
+
+.agenda-arrow:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.agenda-daybar {
+    flex: 1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0.4rem;
+}
+
+.agenda-daybtn {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.35rem;
+    border: 1.5px solid var(--border);
+    border-radius: 0.55rem;
+    background: var(--surface);
+    color: var(--muted);
+    padding: 0.35rem 0.5rem;
+    border-bottom-width: 4px;
+}
+
+.agenda-daybtn:hover {
+    border-color: var(--ink-black);
+}
+
+.agenda-daybtn.is-visible {
+    color: var(--ink-black);
+    border-bottom-color: var(--ink-yellow);
+    background: #fff;
+}
+
+.agenda-daybtn-name {
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 75;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+}
+
+.agenda-daybtn-number {
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 62;
+    font-weight: 800;
+    font-size: 1.35rem;
+    line-height: 1;
+}
+
+.agenda-daybtn-count {
+    font-size: 0.75rem;
+    font-weight: 700;
+    min-width: 1.4em;
+    padding: 0 0.3em;
+    border-radius: 999px;
+    background: var(--surface-alt);
+}
+
+.agenda-daybtn.is-visible .agenda-daybtn-count {
+    background: var(--ink-black);
+    color: #fff;
+}
+
+/* Escritorio: carrusel horizontal (2 días a la vista en tableta, 3 en PC) */
+@media (min-width: 768px) {
+    .agenda-days {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: 4px;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        /* espacio para que no se recorten las sombras */
+        padding: 4px 4px 14px;
+        margin: -4px -4px 0;
+    }
+
+    .agenda-days::-webkit-scrollbar {
+        display: none;
+    }
+
+    .agenda-day {
+        flex: 0 0 calc((100% - var(--agenda-gap)) / 2);
+        scroll-snap-align: start;
+    }
+}
+
+@media (min-width: 992px) {
+    .agenda-day {
+        flex-basis: calc((100% - 2 * var(--agenda-gap)) / 3);
+    }
+}
+
+.agenda-day {
+    background: var(--surface);
+    border-top: 4px solid var(--ink-black);
+    border-radius: 0 0 0.55rem 0.55rem;
+    box-shadow: var(--shadow);
+    padding: 0.9rem 1rem 1rem;
+}
+
+.agenda-day.is-today {
+    border-top-color: var(--ink-yellow);
+}
+
+.agenda-day-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+}
+
+.agenda-day-number {
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 62;
+    font-weight: 800;
+    font-size: 2.6rem;
+    line-height: 0.9;
+    color: var(--ink-black);
+}
+
+.agenda-day-name {
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 75;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+.agenda-day.is-today .agenda-day-name {
+    background: var(--ink-yellow);
+    color: var(--ink-black);
+    padding: 0 0.35rem;
+}
+
+.agenda-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.agenda-item {
+    display: grid;
+    grid-template-columns: 4.6rem 1fr;
+    gap: 0.6rem;
+    padding: 0.55rem 0 0.55rem 0.6rem;
+    border-left: 4px solid var(--ink-black);
+    border-bottom: 1px solid var(--border);
+}
+
+.agenda-item:last-child {
+    border-bottom: 0;
+}
+
+.agenda-item.ink-magenta { border-left-color: var(--ink-magenta); }
+.agenda-item.ink-cyan { border-left-color: var(--ink-cyan); }
+.agenda-item.ink-yellow { border-left-color: var(--ink-yellow); }
+
+.agenda-time {
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--muted);
+    padding-top: 0.1rem;
+}
+
+.agenda-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.agenda-title {
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    line-height: 1.25;
+}
+
+.agenda-title:hover,
+.agenda-title:focus-visible {
+    color: var(--magenta-700);
+    text-decoration: underline;
+}
+
+.agenda-meta {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.agenda-time.is-now {
+    color: var(--ink-magenta);
+}
+
+.agenda-more {
+    margin-top: 0.5rem;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--magenta-700);
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.agenda-item[hidden] {
+    display: none;
+}
+
+@media (max-width: 575.98px) {
+    .agenda-tabs {
+        margin-left: 0;
+    }
+}
+
+.agenda-none {
+    margin: 0;
+    color: var(--muted);
+}
+
+/* Título de la lista de tarjetas */
+.events-heading {
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 62;
+    font-weight: 800;
+    font-size: clamp(1.4rem, 3vw, 1.8rem);
+    color: var(--navy-950);
+    margin: 0 0 1rem;
+}
+
+/* Mientras se ven resultados de búsqueda, la agenda se oculta */
+.agenda.is-suppressed {
+    display: none;
+}
+
+.events-heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.events-heading-row .events-heading {
+    margin-bottom: 0.15rem;
+}
+
+.events-summary {
+    margin: 0;
+    color: var(--muted);
+    font-weight: 700;
+}
+

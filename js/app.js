@@ -9,6 +9,7 @@ import { AlertManager, ShareUtils } from './modules/ui.js';
 import { URLUtils } from './modules/utils.js';
 import { logger } from './modules/logger.js';
 import { eventPath } from './modules/slug.js';
+import { WeekAgenda } from './modules/week-agenda.js';
 
 /**
  * Clase principal de la aplicación
@@ -32,6 +33,9 @@ class ComicCalendarApp {
 
             // Lanzar la petición de eventos antes que nada: es la más lenta y no depende de nada
             const eventsRequest = EventsManager.prefetchEvents();
+
+            // Agenda de la semana / fin de semana: en paralelo, se pinta en cuanto llega
+            WeekAgenda.load();
 
             // La web generada ya trae las primeras tarjetas en el HTML; si no, se pintan
             // al instante los últimos eventos guardados (si los hay) mientras llega la respuesta

@@ -67,3 +67,23 @@ describe('SearchManager.buildPageQuery', () => {
         assert.equal(SearchManager.buildPageQuery('', 0), '?limit=21&offset=0');
     });
 });
+
+describe('SearchManager.describeSearch', () => {
+    const base = {
+        summary: 'Cualquier nombre', province: 'Cualquier provincia', community: 'Cualquier comunidad',
+        city: 'Cualquier ciudad', type: 'Cualquier tipo', startDateQuery: '', endDateQuery: '', upcomingOnly: false
+    };
+
+    it('solo los filtros usados, en orden', () => {
+        assert.equal(
+            SearchManager.describeSearch({ ...base, summary: 'Salón', province: 'Madrid', type: 'Convención', startDateQuery: '2026-12-14', upcomingOnly: true }),
+            '«Salón» · Madrid · Convención · desde hoy'
+        );
+    });
+
+    it('rangos de fechas legibles', () => {
+        assert.equal(SearchManager.describeSearch({ ...base, startDateQuery: '2025-03-01', endDateQuery: '2025-03-31' }), '1 al 31 de marzo de 2025');
+        assert.equal(SearchManager.describeSearch({ ...base, startDateQuery: '2025-03-01' }), 'desde el 1 de marzo de 2025');
+        assert.equal(SearchManager.describeSearch(base), 'cualquier fecha');
+    });
+});
