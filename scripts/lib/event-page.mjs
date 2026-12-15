@@ -46,13 +46,45 @@ export function isPast(event, today) {
 
 const STREET_PREFIX = /^(?:c\/|(?:c|calle|carrer|carrera|av|avda|avinguda|avenida|plaza|pza|plaça|paseo|passeig|pg|rúa|rua|camino|cami|ctra|carretera|ronda|travesía|travessera|glorieta|polígono|kalea|kale)(?=[\s.,]|$))/i;
 
-/** Nombre del lugar: el primer tramo de la dirección si no parece una calle. */
-export function placeName(address, city) {
+/** Nombre del local (librería, biblioteca...): el primer tramo de la dirección si no parece una calle. */
+export function venueName(address) {
     const first = String(address ?? '').split(',')[0].trim();
-    if (!first || STREET_PREFIX.test(first) || /\d/.test(first) || first.length > 80) {
-        return city || first || 'Lugar del evento';
-    }
+    if (!first || STREET_PREFIX.test(first) || /\d/.test(first) || first.length > 80) return null;
     return first;
+}
+
+/** Nombre del lugar para schema.org: el local, o la ciudad si no se conoce. */
+export function placeName(address, city) {
+    return venueName(address) || city || String(address ?? '').split(',')[0].trim() || 'Lugar del evento';
+}
+
+// Títulos de presentaciones y firmas que no empiezan por un nombre de autor
+const NOT_A_PERSON = /^(presentaci[oó]n|firma|sesi[oó]n|club|charla|taller|exposici[oó]n|jornadas?|sal[oó]n|feria|encuentro|mesa|concurso|festival|semana|d[ií]a|muestra|libro|c[oó]mic|el|la|los|las)\b/i;
+// Palabras que delatan una obra, una tienda o un evento en lugar de una persona
+const NOT_A_PERSON_ANYWHERE = /c[oó]mic|editorial|librer[ií]a|llibreria/i;
+
+/**
+ * Autores de una presentación o firma, sacados del título ("Paco Roca en Madrid",
+ * "Pepe Serrano y David Guirao en Zaragoza"). Vacío si no hay un autor claro.
+ */
+export function eventPerformers(event) {
+    if (event.type !== 'Presentación' && event.type !== 'Firma') return [];
+    const match = /^(.+?)\s+en\s+\S.*$/.exec(String(event.summary ?? '').trim());
+    if (!match || NOT_A_PERSON.test(match[1]) || NOT_A_PERSON_ANYWHERE.test(match[1])) return [];
+    return match[1]
+        .split(/\s*(?:,|\s+y\s+|\s+e\s+|&)\s*/)
+        .map((name) => name.trim())
+        .filter((name) => name.length > 1 && name.length <= 60);
+}
+
+// Tipos en los que organiza el propio local (librería, biblioteca, tienda)
+const HOSTED_BY_VENUE = new Set(['Presentación', 'Firma', 'Club de lectura', 'Taller']);
+
+/** Organizador: el local en presentaciones, firmas, clubs de lectura y talleres; si no, desconocido. */
+export function eventOrganizer(event) {
+    if (!HOSTED_BY_VENUE.has(event.type)) return null;
+    const name = venueName(event.address);
+    return name ? { '@type': 'Organization', name } : null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -83,6 +115,15 @@ export function eventStructuredData(event, { timing, pageUrl, plainDescription }
         url: pageUrl
     };
     if (plainDescription) event_.description = truncate(plainDescription, 500);
+
+    // Solo datos que se conocen: los autores del título y el local que organiza.
+    // No se añade "offers": la API no tiene precios y Google no permite inventarlos.
+    const performers = eventPerformers(event);
+    if (performers.length) {
+        event_.performer = performers.map((name) => ({ '@type': 'Person', name }));
+    }
+    const organizer = eventOrganizer(event);
+    if (organizer) event_.organizer = organizer;
 
     const breadcrumb = {
         '@type': 'BreadcrumbList',
@@ -221,6 +262,7 @@ export function renderEventPage(event, { today, related = [], relatedTitle = '',
     const status = eventStatus(event.summary);
     const past = isPast(event, today);
     const indexable = isIndexable(event, today);
+    const performers = eventPerformers(event);
 
     const descriptionHTML = sanitizeHTML(event.description, { DOMParserImpl });
     const plainDescription = htmlToText(event.description, { DOMParserImpl });
@@ -310,6 +352,8 @@ ${siteHeader()}
                     <dd class="col-sm-9">${escapeHTML([event.city, event.community].filter(Boolean).join(', '))}</dd>
                     <dt class="col-sm-3">Provincia</dt>
                     <dd class="col-sm-9">${escapeHTML(event.province || '')}</dd>
+                    ${performers.length ? `<dt class="col-sm-3">${performers.length > 1 ? 'Autores' : 'Autor'}</dt>
+                    <dd class="col-sm-9">${escapeHTML(performers.join(', '))}</dd>` : ''}
                 </dl>
 
                 ${descriptionHTML ? `<section class="mt-4">

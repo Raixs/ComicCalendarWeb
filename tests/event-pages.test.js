@@ -5,7 +5,7 @@ import { DOMParser } from 'linkedom';
 import { slugify, eventPath, eventIdFromPath } from '../js/modules/slug.js';
 import {
     eventTiming, eventStatus, isIndexable, isPast, placeName, googleCalendarUrl, icsContent, renderEventPage,
-    renderNotFoundPage
+    renderNotFoundPage, eventPerformers, eventOrganizer
 } from '../scripts/lib/event-page.mjs';
 import { eventCardHTML } from '../js/modules/event-card.js';
 
@@ -200,5 +200,57 @@ describe('integración con la portada', () => {
         assert.match(html, /<meta name="robots" content="noindex">/);
         assert.match(html, /\/js\/not-found\.js/);
         assert.match(html, /id="cookie-banner"/);
+    });
+});
+
+describe('datos estructurados: autores y organizador', () => {
+    const presentation = (summary, extra = {}) => ({ ...baseEvent, summary, type: 'Presentación', ...extra });
+    const jsonLd = (event) => {
+        const html = renderEventPage(event, { today: '2026-12-06', DOMParserImpl: DOMParser });
+        const data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
+        return { html, event: data['@graph'].find((node) => node['@type'] === 'Event') };
+    };
+
+    it('autores sacados del título', () => {
+        assert.deepEqual(eventPerformers(presentation('Paco Roca en Madrid')), ['Paco Roca']);
+        assert.deepEqual(eventPerformers(presentation('Pepe Serrano y David Guirao en Zaragoza')), ['Pepe Serrano', 'David Guirao']);
+        assert.deepEqual(eventPerformers(presentation('Salvador Larroca, Elena Merino y Ana en Valencia')), ['Salvador Larroca', 'Elena Merino', 'Ana']);
+        assert.deepEqual(eventPerformers({ ...presentation('Laura Pérez en Bilbao'), type: 'Firma' }), ['Laura Pérez']);
+    });
+
+    it('sin autor si el título no empieza por un nombre o no es presentación/firma', () => {
+        assert.deepEqual(eventPerformers(presentation('Presentación Lignit en Figueres')), []);
+        assert.deepEqual(eventPerformers(presentation('Semana del Cómic en Fnac en Madrid')), []);
+        assert.deepEqual(eventPerformers(presentation('Club de lectura en Sevilla')), []);
+        assert.deepEqual(eventPerformers(presentation('Sesión de firmas en Bilbao')), []);
+        assert.deepEqual(eventPerformers(presentation('Los Diálogos del Sr. Boliche en Gijón')), []);
+        assert.deepEqual(eventPerformers(presentation('ComicMed en Granada')), []);
+        assert.deepEqual(eventPerformers(presentation('Sin ciudad')), []);
+        assert.deepEqual(eventPerformers({ ...baseEvent, type: 'Convención', summary: 'Japan Weekend en Madrid' }), []);
+    });
+
+    it('organiza el local en presentaciones, firmas, clubs y talleres', () => {
+        assert.deepEqual(eventOrganizer(baseEvent), { '@type': 'Organization', name: 'La Embajada de los Tebeos' });
+        assert.equal(eventOrganizer({ ...baseEvent, address: 'C/ Mayor, 3, Madrid' }), null);
+        assert.equal(eventOrganizer({ ...baseEvent, type: 'Convención', address: 'IFEMA Madrid, Av. del Partenón, 5' }), null);
+    });
+
+    it('el JSON-LD lleva performer y organizer, y nunca offers', () => {
+        const { html, event } = jsonLd(presentation('Pepe Serrano y David Guirao en Madrid'));
+        assert.deepEqual(event.performer, [{ '@type': 'Person', name: 'Pepe Serrano' }, { '@type': 'Person', name: 'David Guirao' }]);
+        assert.deepEqual(event.organizer, { '@type': 'Organization', name: 'La Embajada de los Tebeos' });
+        assert.equal(event.offers, undefined);
+        // Los autores también se ven en la página
+        assert.match(html, /<dt class="col-sm-3">Autores<\/dt>\s*<dd class="col-sm-9">Pepe Serrano, David Guirao<\/dd>/);
+    });
+
+    it('convención sin autores ni organizador conocidos', () => {
+        const { event } = jsonLd({ ...baseEvent, type: 'Convención', summary: 'Japan Weekend Madrid' });
+        assert.equal(event.performer, undefined);
+        assert.equal(event.organizer, undefined);
+    });
+
+    it('placeName sigue usando la ciudad si no hay local', () => {
+        assert.equal(placeName('C/ Mayor, 3, Madrid', 'Madrid'), 'Madrid');
     });
 });
