@@ -151,6 +151,70 @@ function dayHTML({ day, items }, now) {
         </section>`;
 }
 
+/** Eventos que caen en los días de una pestaña. */
+export function eventsInView(events, view) {
+    const first = view.days[0];
+    const last = view.days[view.days.length - 1];
+    return events.filter((event) => event.start_date.slice(0, 10) <= last && endOf(event).slice(0, 10) >= first);
+}
+
+/**
+ * HTML de cada parte de la agenda. Es una función pura: la usa el navegador al pintar
+ * y el generador (scripts/build-site.mjs) para dejar la agenda ya escrita en la portada.
+ * @param {{ views: object[], current: object, events: object[], now: string, province?: string }} state
+ * @returns {{ range: string, tabs: string, filters: string, daybar: string, days: string }}
+ */
+export function agendaParts({ views, current, events, now, province = ALL }) {
+    const tabs = views.map((view) => `
+            <button type="button" class="agenda-tab${view === current ? ' active' : ''}" data-view="${view.key}" aria-pressed="${view === current}">${escapeHTML(view.tab)}</button>`).join('');
+
+    // Filtro por provincia: solo las que tienen eventos en la pestaña actual
+    const inView = eventsInView(events, current);
+    const counts = new Map();
+    for (const event of inView) counts.set(event.province, (counts.get(event.province) || 0) + 1);
+    const selected = province && counts.has(province) ? province : ALL;
+
+    const chips = [[ALL, 'Toda España', inView.length],
+        ...[...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, n]) => [name, name, n])];
+    const filters = inView.length ? chips.map(([value, label, n]) => `
+            <button type="button" class="agenda-chip${value === selected ? ' active' : ''}" data-province="${escapeHTML(value)}" aria-pressed="${value === selected}">
+                ${escapeHTML(label)} <span class="agenda-chip-count">${n}</span>
+            </button>`).join('') : '';
+
+    const visible = selected ? inView.filter((event) => event.province === selected) : inView;
+    const groups = groupByDay(visible, current.days, now);
+
+    // Barra de días (escritorio): un botón por día con su número de eventos
+    const daybar = groups.map(({ day, items }) => {
+        const p = DateUtils.parseDateTime(day);
+        const isToday = day === now.slice(0, 10);
+        const name = isToday ? 'Hoy' : DAY_NAMES[weekday(day)].slice(0, 3);
+        return `<button type="button" class="agenda-daybtn" data-day="${day}" aria-label="${DAY_NAMES[weekday(day)]} ${p.day}: ${items.length} eventos">
+                <span class="agenda-daybtn-name">${name}</span>
+                <span class="agenda-daybtn-number">${p.day}</span>
+                <span class="agenda-daybtn-count">${items.length}</span>
+            </button>`;
+    }).join('');
+
+    const period = current.key === 'weekend' ? 'este fin de semana' : current.key === 'week' ? 'esta semana' : 'la próxima semana';
+    const days = groups.length
+        ? groups.map((group) => dayHTML(group, now)).join('')
+        : `<p class="agenda-none">No hay más eventos de cómic ${period}${selected ? ` en ${escapeHTML(selected)}` : ''}. Mira los próximos más abajo.</p>`;
+
+    return { range: escapeHTML(rangeLabel(current.days)), tabs, filters, daybar, days };
+}
+
+/**
+ * Eventos que necesita la agenda en un momento dado (no terminados y dentro de los días
+ * de sus pestañas). Lo usa el generador con el catálogo completo.
+ */
+export function agendaEvents(events, now) {
+    const views = agendaViews(now);
+    const allDays = views.flatMap((view) => view.days).sort();
+    const range = { days: [allDays[0], allDays[allDays.length - 1]] };
+    return eventsInView(events.filter((event) => isNotFinished(event, now)), range);
+}
+
 export class WeekAgenda {
     static events = [];
     static views = [];
@@ -179,19 +243,29 @@ export class WeekAgenda {
         const section = document.getElementById('week-agenda');
         if (!section) return;
 
-        this.now = madridNow();
-        this.views = agendaViews(this.now);
-        this.current = this.views[0];
+        // La web generada trae la agenda ya escrita (para Google y para verla al instante).
+        // Se deja visible mientras se actualiza con la hora real y los eventos del momento.
+        const prerendered = section.dataset.prerendered === '1';
+        if (prerendered) {
+            this.attachListeners(section);
+            this.updateCarousel();
+        }
 
-        const allDays = this.views.flatMap((view) => view.days).sort();
+        const now = madridNow();
+        const views = agendaViews(now);
+
+        const allDays = views.flatMap((view) => view.days).sort();
         const query = `?limit=100&offset=0&start_date=${allDays[0]}&end_date=${allDays[allDays.length - 1]}`;
         try {
             const data = await EventsAPI.fetchEvents(query);
-            this.events = (Array.isArray(data?.events) ? data.events : []).filter((event) => isNotFinished(event, this.now));
+            this.events = (Array.isArray(data?.events) ? data.events : []).filter((event) => isNotFinished(event, now));
         } catch (error) {
             console.warn('No se pudo cargar la agenda de la semana:', error);
-            return; // la sección sigue oculta
+            return; // sin datos: se queda la agenda generada, o la sección oculta si no la hay
         }
+        this.now = now;
+        this.views = views;
+        this.current = views[0];
 
         this.attachListeners(section);
         // Visible antes de pintar (el carrusel necesita medir los días), salvo que
@@ -201,54 +275,20 @@ export class WeekAgenda {
         this.render();
     }
 
-    /** Eventos que caen en los días de la pestaña actual. */
-    static viewEvents() {
-        const first = this.current.days[0];
-        const last = this.current.days[this.current.days.length - 1];
-        return this.events.filter((event) => event.start_date.slice(0, 10) <= last && endOf(event).slice(0, 10) >= first);
-    }
-
     static render() {
         const section = document.getElementById('week-agenda');
-        if (!section) return;
+        if (!section || !this.current) return;
 
-        section.querySelector('.agenda-range').textContent = rangeLabel(this.current.days);
-        section.querySelector('.agenda-tabs').innerHTML = this.views.map((view) => `
-            <button type="button" class="agenda-tab${view === this.current ? ' active' : ''}" data-view="${view.key}" aria-pressed="${view === this.current}">${escapeHTML(view.tab)}</button>`).join('');
-
-        // Filtro por provincia: solo las que tienen eventos en la pestaña actual
-        const events = this.viewEvents();
-        const counts = new Map();
-        for (const event of events) counts.set(event.province, (counts.get(event.province) || 0) + 1);
-        let province = this.getProvince();
-        if (province && !counts.has(province)) province = ALL;
-
-        const chips = [[ALL, 'Toda España', events.length],
-            ...[...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, n]) => [name, name, n])];
-        section.querySelector('.agenda-filters').innerHTML = events.length ? chips.map(([value, label, n]) => `
-            <button type="button" class="agenda-chip${value === province ? ' active' : ''}" data-province="${escapeHTML(value)}" aria-pressed="${value === province}">
-                ${escapeHTML(label)} <span class="agenda-chip-count">${n}</span>
-            </button>`).join('') : '';
-
-        const visible = province ? events.filter((event) => event.province === province) : events;
-        const groups = groupByDay(visible, this.current.days, this.now);
-        // Barra de días (escritorio): un botón por día con su número de eventos
-        section.querySelector('.agenda-daybar').innerHTML = groups.map(({ day, items }) => {
-            const p = DateUtils.parseDateTime(day);
-            const isToday = day === this.now.slice(0, 10);
-            const name = isToday ? 'Hoy' : DAY_NAMES[weekday(day)].slice(0, 3);
-            return `<button type="button" class="agenda-daybtn" data-day="${day}" aria-label="${DAY_NAMES[weekday(day)]} ${p.day}: ${items.length} eventos">
-                <span class="agenda-daybtn-name">${name}</span>
-                <span class="agenda-daybtn-number">${p.day}</span>
-                <span class="agenda-daybtn-count">${items.length}</span>
-            </button>`;
-        }).join('');
-
+        const parts = agendaParts({
+            views: this.views, current: this.current, events: this.events, now: this.now, province: this.getProvince()
+        });
+        section.querySelector('.agenda-range').innerHTML = parts.range;
+        section.querySelector('.agenda-tabs').innerHTML = parts.tabs;
+        section.querySelector('.agenda-filters').innerHTML = parts.filters;
+        section.querySelector('.agenda-daybar').innerHTML = parts.daybar;
         const track = section.querySelector('.agenda-days');
         track.scrollLeft = 0;
-        track.innerHTML = groups.length
-            ? groups.map((group) => dayHTML(group, this.now)).join('')
-            : `<p class="agenda-none">No hay más eventos de cómic ${this.current.key === 'weekend' ? 'este fin de semana' : this.current.key === 'week' ? 'esta semana' : 'la próxima semana'}${province ? ` en ${escapeHTML(province)}` : ''}. Mira los próximos más abajo.</p>`;
+        track.innerHTML = parts.days;
 
         this.updateCarousel();
     }
@@ -333,12 +373,14 @@ export class WeekAgenda {
                 return;
             }
             const tab = e.target.closest('.agenda-tab');
+            if (tab && !this.current) return; // agenda generada aún sin actualizar
             if (tab) {
                 this.current = this.views.find((view) => view.key === tab.dataset.view) || this.current;
                 this.render();
                 return;
             }
             const chip = e.target.closest('.agenda-chip');
+            if (chip && !this.current) return;
             if (chip) {
                 this.setProvince(chip.dataset.province);
                 return;
