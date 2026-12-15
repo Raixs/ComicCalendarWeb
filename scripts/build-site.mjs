@@ -20,6 +20,7 @@ import { eventPath } from '../js/modules/slug.js';
 import { eventCardHTML } from '../js/modules/event-card.js';
 import { SITE_URL, renderEventPage, renderNotFoundPage, isIndexable, eventTiming } from './lib/event-page.mjs';
 import { createAssetVersioner } from './lib/asset-version.mjs';
+import { prerenderAgenda } from './lib/home-agenda.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.resolve(ROOT, process.env.OUT_DIR || '_site');
@@ -153,6 +154,12 @@ async function main() {
     indexHTML = indexHTML
         .replace('</head>', '    <meta name="comicplan:event-pages" content="1">\n</head>')
         .replace(eventsContainer, eventsContainer.replace('></div>', `>\n${cards}\n</div>`));
+
+    // Agenda de la semana escrita en el HTML (el navegador la actualiza al cargar)
+    const agenda = prerenderAgenda(indexHTML, events);
+    indexHTML = agenda.html;
+    console.log(`🗓️  Agenda de la portada: ${agenda.count} eventos`);
+
     await writeFile(indexFile, versionHTML(indexHTML));
 
     await writeFile(path.join(OUT_DIR, '404.html'), versionHTML(renderNotFoundPage()));
