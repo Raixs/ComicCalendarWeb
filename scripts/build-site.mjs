@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Genera la web completa en _site/: los ficheros estáticos actuales más una
-// página HTML por evento (/eventos/<slug>-<id>/) y un sitemap.xml con todas.
+// Genera la web completa en _site/: los ficheros estáticos actuales, una página HTML
+// por evento (/eventos/<slug>-<id>/), una por provincia (/provincias/<slug>/) y por tipo
+// de evento (/tipos/<slug>/), con sus índices, y un sitemap.xml con las indexables.
 //
 // Uso:
 //   node scripts/build-site.mjs
@@ -21,6 +22,10 @@ import { eventCardHTML } from '../js/modules/event-card.js';
 import { SITE_URL, renderEventPage, renderNotFoundPage, isIndexable, eventTiming } from './lib/event-page.mjs';
 import { createAssetVersioner } from './lib/asset-version.mjs';
 import { prerenderAgenda } from './lib/home-agenda.mjs';
+import {
+    buildHubs, prerenderExplore, renderProvincePage, renderTypePage, renderProvincesIndex, renderTypesIndex,
+    hubLastModified
+} from './lib/hub-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.resolve(ROOT, process.env.OUT_DIR || '_site');
@@ -160,6 +165,10 @@ async function main() {
     indexHTML = agenda.html;
     console.log(`🗓️  Agenda de la portada: ${agenda.count} eventos`);
 
+    // Páginas por provincia y por tipo: se enlazan desde la portada y desde cada evento
+    const hubs = buildHubs(events, today);
+    indexHTML = prerenderExplore(indexHTML, hubs);
+
     await writeFile(indexFile, versionHTML(indexHTML));
 
     await writeFile(path.join(OUT_DIR, '404.html'), versionHTML(renderNotFoundPage()));
@@ -173,7 +182,9 @@ async function main() {
         const batch = events.slice(i, i + WRITE_BATCH);
         await Promise.all(batch.map(async (event) => {
             const { related, title } = findRelated(event);
-            const html = versionHTML(renderEventPage(event, { today, related, relatedTitle: title, DOMParserImpl: DOMParser }));
+            const html = versionHTML(renderEventPage(event, {
+                today, related, relatedTitle: title, DOMParserImpl: DOMParser, hubs: hubs.hubsOf(event)
+            }));
             const dir = path.join(OUT_DIR, eventPath(event));
             await mkdir(dir, { recursive: true });
             await writeFile(path.join(dir, 'index.html'), html);
@@ -185,9 +196,26 @@ async function main() {
         }));
     }
 
+    // Páginas por provincia y por tipo, y sus índices
+    const hubPages = [
+        { path: '/provincias/', html: renderProvincesIndex(hubs), indexable: true, lastmod: today },
+        { path: '/tipos/', html: renderTypesIndex(hubs), indexable: true, lastmod: today },
+        ...hubs.provinces.map((hub) => ({ path: hub.path, html: renderProvincePage(hub, { today, ...hubs }), indexable: hub.indexable, lastmod: hubLastModified(hub, lastModified) })),
+        ...hubs.types.map((hub) => ({ path: hub.path, html: renderTypePage(hub, { today, ...hubs }), indexable: hub.indexable, lastmod: hubLastModified(hub, lastModified) }))
+    ];
+    for (const page of hubPages) {
+        const dir = path.join(OUT_DIR, page.path);
+        await mkdir(dir, { recursive: true });
+        await writeFile(path.join(dir, 'index.html'), versionHTML(page.html));
+    }
+    const indexedHubs = hubPages.filter((page) => page.indexable);
+    // Tras la portada, para que el sitemap las liste antes que los eventos
+    sitemapEntries.splice(1, 0, ...indexedHubs.map((page) => ({ loc: `${SITE_URL}${page.path}`, lastmod: page.lastmod })));
+
     await writeFile(path.join(OUT_DIR, 'sitemap.xml'), buildSitemap(sitemapEntries));
 
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    console.log(`🧭 ${hubs.provinces.length} provincias y ${hubs.types.length} tipos (${indexedHubs.length} páginas indexables con los índices)`);
     console.log(`✅ ${events.length} páginas de evento (${indexed} indexables en el sitemap) en ${OUT_DIR.startsWith(ROOT) ? path.relative(ROOT, OUT_DIR) : OUT_DIR}/ · ${seconds} s`);
 }
 
