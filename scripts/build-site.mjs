@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Genera la web completa en _site/: los ficheros estáticos actuales, una página HTML
 // por evento (/eventos/<slug>-<id>/), una por provincia (/provincias/<slug>/) y por tipo
-// de evento (/tipos/<slug>/), con sus índices, y un sitemap.xml con las indexables.
+// de evento (/tipos/<slug>/), con sus índices, un sitemap.xml con las indexables y un
+// build-info.json con la versión del catálogo usada (la comprueba .github/workflows/deploy.yml
+// para publicar solo cuando hay cambios).
 //
 // Uso:
 //   node scripts/build-site.mjs
@@ -53,16 +55,20 @@ async function exists(file) {
     }
 }
 
+/**
+ * Catálogo completo y su versión (el ETag de la exportación, o null si se lee de un fichero).
+ * @returns {Promise<{ events: object[], etag: string|null }>}
+ */
 async function loadEvents() {
     if (EVENTS_FILE) {
         console.log(`📄 Leyendo eventos de ${EVENTS_FILE}`);
-        return JSON.parse(await readFile(path.resolve(ROOT, EVENTS_FILE), 'utf8'));
+        return { events: JSON.parse(await readFile(path.resolve(ROOT, EVENTS_FILE), 'utf8')), etag: null };
     }
     console.log(`🌐 Descargando eventos de ${EVENTS_URL}`);
     const response = await fetch(EVENTS_URL, { headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error(`La API respondió ${response.status} ${response.statusText}`);
     const data = await response.json();
-    return Array.isArray(data) ? data : data.events;
+    return { events: Array.isArray(data) ? data : data.events, etag: response.headers.get('etag') };
 }
 
 function isValidEvent(event) {
@@ -123,7 +129,7 @@ async function main() {
     const started = Date.now();
     const today = todayInMadrid();
 
-    const raw = await loadEvents();
+    const { events: raw, etag } = await loadEvents();
     let events = raw.filter(isValidEvent).map((event) => DateUtils.normalizeEventDates(event));
     const skipped = raw.length - events.length;
     // Con LIMIT se generan los eventos más recientes (los de id más alto)
@@ -213,6 +219,16 @@ async function main() {
     sitemapEntries.splice(1, 0, ...indexedHubs.map((page) => ({ loc: `${SITE_URL}${page.path}`, lastmod: page.lastmod })));
 
     await writeFile(path.join(OUT_DIR, 'sitemap.xml'), buildSitemap(sitemapEntries));
+
+    // Qué catálogo y qué día se usaron. Con LIMIT o EVENTS_FILE no se guarda el ETag, para que
+    // la próxima comprobación programada no tome esta web parcial o local por la publicada.
+    await writeFile(path.join(OUT_DIR, 'build-info.json'), `${JSON.stringify({
+        built_at: new Date().toISOString(),
+        day: today,
+        catalog_etag: LIMIT ? null : etag,
+        events: events.length,
+        version
+    }, null, 2)}\n`);
 
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     console.log(`🧭 ${hubs.provinces.length} provincias y ${hubs.types.length} tipos (${indexedHubs.length} páginas indexables con los índices)`);
