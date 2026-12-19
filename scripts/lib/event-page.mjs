@@ -11,6 +11,7 @@ export { eventTiming, googleCalendarUrl, icsContent, mapsUrl };
 
 export const SITE_URL = 'https://comicplan.com';
 export const OG_IMAGE = `${SITE_URL}/images/og-image.png`;
+export const OG_IMAGE_ALT = 'ComicPlan: calendario de eventos de cómic en España';
 
 // Meses de margen para seguir indexando un evento ya pasado
 const INDEX_PAST_DAYS = 365;
@@ -59,7 +60,7 @@ export function placeName(address, city) {
 /* Datos estructurados                                                 */
 /* ------------------------------------------------------------------ */
 
-export function eventStructuredData(event, { timing, pageUrl, plainDescription, provinceHub = null }) {
+export function eventStructuredData(event, { timing, pageUrl, plainDescription, provinceHub = null, imageUrl = OG_IMAGE }) {
     const status = eventStatus(event.summary);
     const event_ = {
         '@type': 'Event',
@@ -79,7 +80,7 @@ export function eventStructuredData(event, { timing, pageUrl, plainDescription, 
                 addressCountry: 'ES'
             }
         },
-        image: [OG_IMAGE],
+        image: [imageUrl],
         url: pageUrl
     };
     if (plainDescription) event_.description = truncate(plainDescription, 500);
@@ -238,10 +239,13 @@ function relatedList(related, title, moreLink = null) {
  * @param {{ today: string, related?: object[], relatedTitle?: string, DOMParserImpl?: typeof DOMParser,
  *   hubs?: { province: {name: string, path: string}|null, type: {name: string, heading: string, path: string}|null } }} options
  *   hubs: páginas de su provincia y de su tipo (scripts/lib/hub-pages.mjs), para enlazarlas
+ *   image: imagen propia para compartir ({ path, alt }, de scripts/lib/event-image.mjs); sin ella, la genérica
  */
-export function renderEventPage(event, { today, related = [], relatedTitle = '', DOMParserImpl, hubs = {} } = {}) {
+export function renderEventPage(event, { today, related = [], relatedTitle = '', DOMParserImpl, hubs = {}, image = null } = {}) {
     const provinceHub = hubs.province || null;
     const typeHub = hubs.type || null;
+    const imageUrl = image ? `${SITE_URL}${image.path}` : OG_IMAGE;
+    const imageAlt = image ? image.alt : OG_IMAGE_ALT;
     const path = eventPath(event);
     const pageUrl = `${SITE_URL}${path}`;
     const timing = eventTiming(event);
@@ -281,16 +285,19 @@ export function renderEventPage(event, { today, related = [], relatedTitle = '',
     <meta property="og:url" content="${pageUrl}">
     <meta property="og:title" content="${escapeHTML(title)}">
     <meta property="og:description" content="${escapeHTML(metaDescription)}">
-    <meta property="og:image" content="${OG_IMAGE}">
+    <meta property="og:image" content="${escapeHTML(imageUrl)}">
+    <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="${escapeHTML(imageAlt)}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${escapeHTML(title)}">
     <meta name="twitter:description" content="${escapeHTML(metaDescription)}">
-    <meta name="twitter:image" content="${OG_IMAGE}">
+    <meta name="twitter:image" content="${escapeHTML(imageUrl)}">
+    <meta name="twitter:image:alt" content="${escapeHTML(imageAlt)}">
 
     <script type="application/ld+json">
-${eventStructuredData(event, { timing, pageUrl, plainDescription, provinceHub })}
+${eventStructuredData(event, { timing, pageUrl, plainDescription, provinceHub, imageUrl })}
     </script>
 
 ${headAssets()}
