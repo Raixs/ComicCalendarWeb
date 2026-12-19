@@ -78,7 +78,29 @@ Con `LIMIT=300 docker compose run --rm build` se generan solo 300 eventos (más 
 
 ### Publicación
 
-`.github/workflows/deploy.yml` genera la web y la publica en GitHub Pages en cada push a `main` y **cada 12 horas** (para recoger los eventos nuevos). También se puede lanzar a mano desde la pestaña *Actions* → *Publicar web* → *Run workflow*. Si la API falla durante la generación, la publicación se cancela y se mantiene la versión anterior.
+`.github/workflows/deploy.yml` genera la web y la publica en GitHub Pages:
+
+- En cada push a `main` y al lanzarla a mano desde la pestaña *Actions* → *Publicar web* → *Run workflow* (o con la API, ver abajo).
+- **Cada 30 minutos, solo si hay algo nuevo.** El generador deja en la web un `build-info.json` con el `ETag` del catálogo que usó y el día en Madrid. La comprobación programada pide la exportación con ese `ETag` en `If-None-Match`: si la API responde `304`, no hay cambios y no se publica (tarda unos segundos y no descarga el catálogo). Se publica si el catálogo ha cambiado o si ha empezado otro día en Madrid, porque la agenda de la portada y qué eventos han pasado dependen de la fecha.
+
+GitHub retrasa las tareas programadas (a veces horas) y se salta algunas, sobre todo las de las horas en punto; por eso se comprueba a menudo y en los minutos 7 y 37. En un repositorio público, además, GitHub desactiva las tareas programadas tras 60 días sin actividad en el repositorio (avisa por correo y se reactivan desde *Actions*).
+
+Si la API falla durante la generación, la publicación se cancela y se mantiene la versión anterior.
+
+#### Publicar al terminar la importación (backend)
+
+Para que los eventos nuevos salgan en un par de minutos, sin depender de la tarea programada, el importador del backend puede lanzar la publicación cuando termina bien. Hace falta un token *fine-grained* de GitHub limitado al repositorio `Raixs/ComicCalendarWeb` con el permiso **Actions: Read and write** (basta para lanzar el workflow y no da acceso al código), guardado en el servidor, por ejemplo como `GITHUB_DEPLOY_TOKEN`. En el cron:
+
+```bash
+python3 auto_update/new_events.py && curl -fsS -X POST \
+  -H "Accept: application/vnd.github+json" \
+  -H "Authorization: Bearer $GITHUB_DEPLOY_TOKEN" \
+  -H "X-GitHub-Api-Version: 2022-11-28" \
+  https://api.github.com/repos/Raixs/ComicCalendarWeb/actions/workflows/deploy.yml/dispatches \
+  -d '{"ref":"main"}'
+```
+
+Cada llamada genera y publica la web (alrededor de un minuto).
 
 Requisito: en *Settings → Pages*, el origen (*Source*) debe ser **GitHub Actions**.
 

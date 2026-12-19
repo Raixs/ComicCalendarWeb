@@ -1,13 +1,21 @@
 name: Publicar web
 
-# Genera la web (estática + una página por evento) y la publica en GitHub Pages.
+# Genera la web (estática + páginas de evento, provincia y tipo) y la publica en GitHub Pages.
 # Requiere que en Settings → Pages el origen sea "GitHub Actions".
+#
+# Cuándo se publica:
+# - En cada push a main y al lanzarla a mano: Actions → Publicar web → Run workflow, o la API
+#   de workflow_dispatch, que es lo que puede llamar el backend al terminar de importar (ver readme).
+# - Cada 30 minutos se comprueba si hay algo nuevo y solo se publica si ha cambiado el catálogo de
+#   la API (su ETag no es el de la web publicada, en /build-info.json) o el día en Madrid (la agenda
+#   de la portada y qué eventos han pasado dependen de la fecha).
+#   GitHub retrasa (a veces horas) y se salta tareas programadas, sobre todo a las horas en punto:
+#   por eso se comprueba a menudo y en minutos poco habituales.
 on:
   push:
     branches: [main]
   schedule:
-    # Cada 12 horas (UTC): 05:00 y 17:00 en Madrid en invierno, 06:00 y 18:00 en verano
-    - cron: '0 4,16 * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,9 +28,55 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  EVENTS_URL: https://api.comicplan.com/v1/events/export
+  SITE_URL: https://comicplan.com
+
 jobs:
+  check:
+    name: Comprobar cambios
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - id: check
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          # Escribe la decisión (true/false) y el motivo, y termina
+          decide() {
+            echo "publish=$1" >> "$GITHUB_OUTPUT"
+            echo "$2" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+
+          [ "$EVENT_NAME" = "schedule" ] || decide true "Publicación por $EVENT_NAME."
+
+          today=$(TZ=Europe/Madrid date +%F)
+          info=$(curl -fsS --max-time 30 "$SITE_URL/build-info.json?t=$(date +%s)") \
+            || decide true "La web publicada no tiene build-info.json: se publica."
+          etag=$(jq -r '.catalog_etag // empty' <<< "$info" 2> /dev/null) || etag=''
+          day=$(jq -r '.day // empty' <<< "$info" 2> /dev/null) || day=''
+
+          [ -n "$etag" ] || decide true "build-info.json no tiene la versión del catálogo: se publica."
+          [ "$day" = "$today" ] || decide true "Nuevo día en Madrid ($day → $today): se publica."
+
+          # Con el ETag de la web publicada, la API responde 304 si el catálogo no ha cambiado.
+          # --max-filesize 1 corta la descarga si responde 200 (solo interesa el código).
+          status=$(curl -sS --max-time 60 --max-filesize 1 -o /dev/null -w '%{http_code}' \
+            -H "If-None-Match: $etag" "$EVENTS_URL" 2> /dev/null || true)
+          case "$status" in
+            304) decide false "El catálogo no ha cambiado desde la última publicación: no se publica." ;;
+            200) decide true "El catálogo ha cambiado: se publica." ;;
+            *) decide false "La API no respondió bien (código ${status:-000}): se mantiene la versión publicada y se volverá a comprobar." ;;
+          esac
+
   build:
     name: Generar web
+    needs: check
+    if: needs.check.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,7 +93,7 @@ jobs:
         run: npm test
 
       # Si la API falla, el paso falla y se mantiene la última versión publicada
-      - name: Generar páginas de evento
+      - name: Generar páginas
         run: npm run build
 
       - uses: actions/upload-pages-artifact@v3
