@@ -10,7 +10,7 @@ import {
 export { eventTiming, googleCalendarUrl, icsContent, mapsUrl };
 
 export const SITE_URL = 'https://comicplan.com';
-const OG_IMAGE = `${SITE_URL}/images/og-image.png`;
+export const OG_IMAGE = `${SITE_URL}/images/og-image.png`;
 
 // Meses de margen para seguir indexando un evento ya pasado
 const INDEX_PAST_DAYS = 365;
@@ -59,7 +59,7 @@ export function placeName(address, city) {
 /* Datos estructurados                                                 */
 /* ------------------------------------------------------------------ */
 
-export function eventStructuredData(event, { timing, pageUrl, plainDescription }) {
+export function eventStructuredData(event, { timing, pageUrl, plainDescription, provinceHub = null }) {
     const status = eventStatus(event.summary);
     const event_ = {
         '@type': 'Event',
@@ -87,9 +87,10 @@ export function eventStructuredData(event, { timing, pageUrl, plainDescription }
     const breadcrumb = {
         '@type': 'BreadcrumbList',
         itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE_URL}/` },
-            { '@type': 'ListItem', position: 2, name: event.summary, item: pageUrl }
-        ]
+            { name: 'Inicio', item: `${SITE_URL}/` },
+            provinceHub ? { name: provinceHub.name, item: `${SITE_URL}${provinceHub.path}` } : null,
+            { name: event.summary, item: pageUrl }
+        ].filter(Boolean).map((item, i) => ({ '@type': 'ListItem', position: i + 1, ...item }))
     };
 
     // "<" escapado para que el JSON no pueda cerrar la etiqueta <script>
@@ -101,6 +102,25 @@ export function eventStructuredData(event, { timing, pageUrl, plainDescription }
 /* Cabecera, pie y cookies (comunes a las páginas generadas)           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Hojas de estilo, iconos y manifest de las páginas generadas.
+ * @param {{ display?: boolean }} [options] display: carga también Archivo (números y titulares de la agenda)
+ */
+export function headAssets({ display = false } = {}) {
+    const fonts = display
+        ? 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,600..800&family=Roboto:wght@400;700&display=swap'
+        : 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap';
+    return `    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="${fonts}" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <meta name="theme-color" content="#111d33">
+    <link rel="icon" href="/images/icons/favicon.ico" sizes="any">
+    <link rel="icon" href="/images/icons/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/images/icons/site.webmanifest">`;
+}
+
 /** Cabecera con el mismo menú que la portada (los modales se abren en la portada con #...). */
 export function siteHeader() {
     return `    <header class="site-header bg-primary shadow">
@@ -110,6 +130,8 @@ export function siteHeader() {
             </a>
             <nav class="site-nav" aria-label="Principal">
                 <a href="/">Eventos</a>
+                <a href="/provincias/">Provincias</a>
+                <a href="/tipos/">Tipos</a>
                 <a href="https://blog.comicplan.com/" target="_blank" rel="noopener">Blog</a>
                 <a href="/#bot-telegram">Bot Telegram</a>
                 <a href="/#graficas">Gráficas</a>
@@ -192,7 +214,7 @@ ${siteFooter()}
 /* Página                                                              */
 /* ------------------------------------------------------------------ */
 
-function relatedList(related, title) {
+function relatedList(related, title, moreLink = null) {
     if (!related.length) return '';
     const items = related.map((other) => {
         const timing = eventTiming(other);
@@ -206,15 +228,20 @@ function relatedList(related, title) {
         <section class="mt-5" aria-labelledby="related-title">
             <h2 id="related-title" class="h4">${escapeHTML(title)}</h2>
             <ul class="list-group list-group-flush related-events">${items}
-            </ul>
+            </ul>${moreLink ? `
+            <p class="mt-3 mb-0"><a href="${moreLink.path}" class="fw-bold">${escapeHTML(moreLink.text)}</a></p>` : ''}
         </section>`;
 }
 
 /**
  * @param {object} event Evento de la API (fechas ya normalizadas)
- * @param {{ today: string, related?: object[], relatedTitle?: string, DOMParserImpl?: typeof DOMParser }} options
+ * @param {{ today: string, related?: object[], relatedTitle?: string, DOMParserImpl?: typeof DOMParser,
+ *   hubs?: { province: {name: string, path: string}|null, type: {name: string, heading: string, path: string}|null } }} options
+ *   hubs: páginas de su provincia y de su tipo (scripts/lib/hub-pages.mjs), para enlazarlas
  */
-export function renderEventPage(event, { today, related = [], relatedTitle = '', DOMParserImpl } = {}) {
+export function renderEventPage(event, { today, related = [], relatedTitle = '', DOMParserImpl, hubs = {} } = {}) {
+    const provinceHub = hubs.province || null;
+    const typeHub = hubs.type || null;
     const path = eventPath(event);
     const pageUrl = `${SITE_URL}${path}`;
     const timing = eventTiming(event);
@@ -263,18 +290,10 @@ export function renderEventPage(event, { today, related = [], relatedTitle = '',
     <meta name="twitter:image" content="${OG_IMAGE}">
 
     <script type="application/ld+json">
-${eventStructuredData(event, { timing, pageUrl, plainDescription })}
+${eventStructuredData(event, { timing, pageUrl, plainDescription, provinceHub })}
     </script>
 
-    <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css">
-    <meta name="theme-color" content="#111d33">
-    <link rel="icon" href="/images/icons/favicon.ico" sizes="any">
-    <link rel="icon" href="/images/icons/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png">
-    <link rel="manifest" href="/images/icons/site.webmanifest">
+${headAssets()}
 </head>
 
 <body class="event-page">
@@ -284,7 +303,9 @@ ${siteHeader()}
         <nav aria-label="Ruta de navegación">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="/">Inicio</a></li>
-                <li class="breadcrumb-item">${escapeHTML(event.province || 'España')}</li>
+                <li class="breadcrumb-item">${provinceHub
+        ? `<a href="${provinceHub.path}">${escapeHTML(provinceHub.name)}</a>`
+        : escapeHTML(event.province || 'España')}</li>
                 <li class="breadcrumb-item active" aria-current="page">${escapeHTML(event.summary)}</li>
             </ol>
         </nav>
@@ -292,7 +313,9 @@ ${siteHeader()}
         <article class="card event-detail shadow-sm">
             <div class="card-body p-4">
                 <div class="d-flex flex-wrap gap-2 mb-2">
-                    ${event.type ? `<span class="badge text-bg-secondary">${escapeHTML(event.type)}</span>` : ''}
+                    ${typeHub
+        ? `<a class="badge text-bg-secondary text-decoration-none" href="${typeHub.path}" title="${escapeHTML(typeHub.heading)}">${escapeHTML(event.type)}</a>`
+        : event.type ? `<span class="badge text-bg-secondary">${escapeHTML(event.type)}</span>` : ''}
                     ${status.label ? `<span class="badge text-bg-danger">${status.label}</span>` : ''}
                     ${past ? '<span class="badge text-bg-light border">Evento pasado</span>' : ''}
                 </div>
@@ -309,7 +332,9 @@ ${siteHeader()}
                     <dt class="col-sm-3">Ciudad</dt>
                     <dd class="col-sm-9">${escapeHTML([event.city, event.community].filter(Boolean).join(', '))}</dd>
                     <dt class="col-sm-3">Provincia</dt>
-                    <dd class="col-sm-9">${escapeHTML(event.province || '')}</dd>
+                    <dd class="col-sm-9">${provinceHub
+        ? `<a href="${provinceHub.path}">${escapeHTML(event.province)}</a>`
+        : escapeHTML(event.province || '')}</dd>
                 </dl>
 
                 ${descriptionHTML ? `<section class="mt-4">
@@ -326,7 +351,9 @@ ${siteHeader()}
                 ${updated ? `<p class="small text-muted mt-4 mb-0">Última actualización: ${escapeHTML(updated)}</p>` : ''}
             </div>
         </article>
-        ${relatedList(related, relatedTitle)}
+        ${relatedList(related, relatedTitle, provinceHub
+        ? { path: provinceHub.path, text: `Todos los eventos de cómic en ${provinceHub.name}` }
+        : null)}
 
         <p class="mt-5"><a href="/" class="btn btn-primary">Ver todos los eventos de cómic</a></p>
     </main>

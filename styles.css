@@ -1474,3 +1474,325 @@ header.site-header.bg-primary {
     gap: 0.5rem;
     margin-top: auto;
 }
+
+/*
+ * Páginas por provincia y por tipo (scripts/lib/hub-pages.mjs) y bloque "Explora la agenda" de la portada.
+ * Mismo lenguaje que la agenda: cartela amarilla, Archivo condensada y franja de color por tipo.
+ */
+.hub-page,
+.explore {
+    --ink-magenta: #ea1289;
+    --ink-cyan: #00a0dc;
+    --ink-yellow: #fbe269;
+    --ink-black: var(--navy-950);
+}
+
+.hub-header {
+    max-width: 52rem;
+    margin: 0.5rem 0 2rem;
+}
+
+.hub-caption {
+    display: inline-block;
+    margin: 0;
+    padding: 0.3rem 0.75rem;
+    background: var(--ink-yellow);
+    color: var(--ink-black);
+    border: 2px solid var(--ink-black);
+    box-shadow: 3px 3px 0 var(--ink-black);
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 75;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.hub-heading {
+    margin: 0.9rem 0 0.75rem;
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 62;
+    font-weight: 800;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    line-height: 1;
+    color: var(--ink-black);
+}
+
+.hub-intro {
+    margin: 0;
+    font-size: 1.1rem;
+    color: var(--ink);
+}
+
+.hub-intro a,
+.hub-more-links a {
+    color: var(--magenta-700);
+    font-weight: 700;
+}
+
+.hub-section {
+    margin-top: 2.5rem;
+}
+
+.hub-section-title {
+    margin: 0 0 1rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 4px solid var(--ink-black);
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 75;
+    font-weight: 800;
+    font-size: 1.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-black);
+}
+
+.hub-month + .hub-month {
+    margin-top: 1.5rem;
+}
+
+.hub-month-title {
+    margin: 0 0 0.5rem;
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 75;
+    font-weight: 700;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+.hub-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--surface);
+    border-radius: 0.55rem;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+}
+
+.hub-item {
+    display: grid;
+    grid-template-columns: 3.4rem 1fr;
+    gap: 0.9rem;
+    align-items: center;
+    padding: 0.75rem 1rem 0.75rem 0.85rem;
+    border-left: 5px solid var(--ink-black);
+    border-bottom: 1px solid var(--border);
+}
+
+.hub-item:last-child {
+    border-bottom: 0;
+}
+
+.hub-item.ink-magenta { border-left-color: var(--ink-magenta); }
+.hub-item.ink-cyan { border-left-color: var(--ink-cyan); }
+.hub-item.ink-yellow { border-left-color: var(--ink-yellow); }
+
+.hub-date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.3rem 0 0.35rem;
+    border: 2px solid var(--navy-950);
+    border-radius: 0.45rem;
+    background: #fff;
+    color: var(--navy-950);
+    line-height: 1;
+}
+
+.hub-date-weekday,
+.hub-date-month {
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 75;
+    font-weight: 700;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.hub-date-weekday {
+    color: var(--muted);
+}
+
+.hub-date-day {
+    margin: 0.1rem 0;
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 62;
+    font-weight: 800;
+    font-size: 1.7rem;
+}
+
+/* Eventos ya celebrados: bloque de fecha apagado */
+.hub-list-past .hub-date {
+    border-color: var(--border);
+    color: var(--muted);
+}
+
+.hub-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.hub-title {
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    line-height: 1.25;
+}
+
+.hub-title:hover,
+.hub-title:focus-visible {
+    color: var(--magenta-700);
+    text-decoration: underline;
+}
+
+.hub-meta {
+    font-size: 0.88rem;
+    color: var(--muted);
+}
+
+.hub-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.hub-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    padding: 0.3rem 0.85rem;
+    font-weight: 700;
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.hub-chip:hover,
+.hub-chip:focus-visible {
+    border-color: var(--magenta-700);
+    color: var(--magenta-700);
+}
+
+.hub-chip-count {
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+/* Sin eventos próximos: el enlace sigue ahí, pero apagado */
+.hub-chip.is-quiet {
+    background: transparent;
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.hub-more-title {
+    margin: 1.25rem 0 0.6rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.hub-more-links {
+    margin: 1.5rem 0 0;
+}
+
+/* Índice de provincias: una columna por comunidad autónoma */
+.hub-communities {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+}
+
+.hub-community-title {
+    margin: 0 0 0.6rem;
+    padding-top: 0.5rem;
+    border-top: 4px solid var(--ink-black);
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 75;
+    font-weight: 800;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* Índice de tipos: una ficha por tipo con su color */
+.hub-types {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.hub-type {
+    padding: 1rem 1.1rem;
+    border-top: 5px solid var(--ink-black);
+    border-radius: 0 0 0.55rem 0.55rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.hub-type.ink-magenta { border-top-color: var(--ink-magenta); }
+.hub-type.ink-cyan { border-top-color: var(--ink-cyan); }
+.hub-type.ink-yellow { border-top-color: var(--ink-yellow); }
+
+.hub-type-title {
+    margin: 0 0 0.35rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.hub-type-title a {
+    color: var(--ink);
+}
+
+.hub-type-title a:hover,
+.hub-type-title a:focus-visible {
+    color: var(--magenta-700);
+}
+
+.hub-type-about {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+}
+
+/* Portada: "Explora la agenda", justo antes del pie */
+.explore {
+    margin: 3rem 0 -3rem;
+    padding: 2rem 0 2.5rem;
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+}
+
+.explore-title {
+    margin: 0 0 1.25rem;
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 62;
+    font-weight: 800;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    line-height: 1;
+    color: var(--ink-black);
+}
+
+.explore-group + .explore-group {
+    margin-top: 1.25rem;
+}
+
+.explore-subtitle {
+    margin: 0 0 0.6rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+}
