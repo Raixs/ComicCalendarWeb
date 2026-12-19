@@ -12,7 +12,7 @@ import { eventPath, slugify } from '../../js/modules/slug.js';
 import { typeInk } from '../../js/modules/event-card.js';
 import { provincesData } from '../../js/modules/provinces-data.js';
 import { truncate } from '../../js/modules/calendar-links.js';
-import { SITE_URL, OG_IMAGE, eventTiming, isIndexable, headAssets, siteHeader, siteFooter } from './event-page.mjs';
+import { SITE_URL, OG_IMAGE, OG_IMAGE_ALT, eventTiming, isIndexable, headAssets, siteHeader, siteFooter } from './event-page.mjs';
 
 export const MIN_RECENT_EVENTS = 3;
 const MAX_UPCOMING = 200;
@@ -422,12 +422,15 @@ function renderListingPage({ path, title, description, indexable, trail, events,
     <meta property="og:title" content="${escapeHTML(title)}">
     <meta property="og:description" content="${escapeHTML(description)}">
     <meta property="og:image" content="${OG_IMAGE}">
+    <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="${OG_IMAGE_ALT}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${escapeHTML(title)}">
     <meta name="twitter:description" content="${escapeHTML(description)}">
     <meta name="twitter:image" content="${OG_IMAGE}">
+    <meta name="twitter:image:alt" content="${OG_IMAGE_ALT}">
 
     <script type="application/ld+json">
 ${structuredData({ url, name: heading, description, trail, events })}

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Genera la web completa en _site/: los ficheros estáticos actuales, una página HTML
-// por evento (/eventos/<slug>-<id>/), una por provincia (/provincias/<slug>/) y por tipo
+// por evento (/eventos/<slug>-<id>/, con su imagen para compartir si aún no ha pasado),
+// una por provincia (/provincias/<slug>/) y por tipo
 // de evento (/tipos/<slug>/), con sus índices, un sitemap.xml con las indexables y un
 // build-info.json con la versión del catálogo usada (la comprueba .github/workflows/deploy.yml
 // para publicar solo cuando hay cambios).
@@ -23,6 +24,7 @@ import { eventPath } from '../js/modules/slug.js';
 import { eventCardHTML } from '../js/modules/event-card.js';
 import { SITE_URL, renderEventPage, renderNotFoundPage, isIndexable, eventTiming } from './lib/event-page.mjs';
 import { createAssetVersioner } from './lib/asset-version.mjs';
+import { createEventImageRenderer, hasEventImage } from './lib/event-image.mjs';
 import { prerenderAgenda } from './lib/home-agenda.mjs';
 import {
     buildHubs, prerenderExplore, renderProvincePage, renderTypePage, renderProvincesIndex, renderTypesIndex,
@@ -179,8 +181,13 @@ async function main() {
 
     await writeFile(path.join(OUT_DIR, '404.html'), versionHTML(renderNotFoundPage()));
 
-    // Páginas de evento
+    // Páginas de evento. Los que aún no han pasado llevan su propia imagen para compartir;
+    // los pasados, la genérica (así cada publicación solo genera unas decenas de imágenes).
     const findRelated = buildRelatedFinder(events, today);
+    const renderEventImage = await createEventImageRenderer();
+    let images = 0;
+    let imageBytes = 0;
+    const imagesStarted = Date.now();
     const sitemapEntries = [{ loc: `${SITE_URL}/`, lastmod: today }];
     let indexed = 0;
 
@@ -188,11 +195,21 @@ async function main() {
         const batch = events.slice(i, i + WRITE_BATCH);
         await Promise.all(batch.map(async (event) => {
             const { related, title } = findRelated(event);
-            const html = versionHTML(renderEventPage(event, {
-                today, related, relatedTitle: title, DOMParserImpl: DOMParser, hubs: hubs.hubsOf(event)
-            }));
             const dir = path.join(OUT_DIR, eventPath(event));
             await mkdir(dir, { recursive: true });
+
+            let image = null;
+            if (hasEventImage(event, today)) {
+                const { png, path: imagePath, alt } = await renderEventImage(event);
+                await writeFile(path.join(OUT_DIR, imagePath), png);
+                image = { path: imagePath, alt };
+                images += 1;
+                imageBytes += png.length;
+            }
+
+            const html = versionHTML(renderEventPage(event, {
+                today, related, relatedTitle: title, DOMParserImpl: DOMParser, hubs: hubs.hubsOf(event), image
+            }));
             await writeFile(path.join(dir, 'index.html'), html);
 
             if (isIndexable(event, today)) {
@@ -217,6 +234,8 @@ async function main() {
     const indexedHubs = hubPages.filter((page) => page.indexable);
     // Tras la portada, para que el sitemap las liste antes que los eventos
     sitemapEntries.splice(1, 0, ...indexedHubs.map((page) => ({ loc: `${SITE_URL}${page.path}`, lastmod: page.lastmod })));
+
+    console.log(`🖼️  ${images} imágenes de evento (${(imageBytes / 1024 / 1024).toFixed(1)} MB; ~${((Date.now() - imagesStarted) / 1000).toFixed(1)} s con las páginas)`);
 
     await writeFile(path.join(OUT_DIR, 'sitemap.xml'), buildSitemap(sitemapEntries));
 
