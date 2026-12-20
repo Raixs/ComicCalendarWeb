@@ -1,6 +1,7 @@
 name: Publicar web
 
-# Genera la web (estática + páginas de evento, provincia y tipo) y la publica en GitHub Pages.
+# Genera la web (estática + páginas de evento, provincia y tipo), la publica en GitHub Pages y
+# anuncia en X los eventos nuevos (a través de Buffer).
 # Requiere que en Settings → Pages el origen sea "GitHub Actions".
 #
 # Cuándo se publica:
@@ -111,3 +112,34 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Anuncia en X los eventos nuevos (un post por evento) a través de Buffer: los que más tiempo
+  # tienen, a su cola; los más próximos, si no caben, al momento. Va después de publicar la web
+  # para que la página y la imagen de la tarjeta ya existan. Sin el secreto BUFFER_API_KEY no hace
+  # nada. Ver scripts/post-to-x.mjs.
+  social:
+    name: Anunciar eventos nuevos en X
+    needs: deploy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Publicar los posts
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_ORG_ID: 6b26b1432c49835e9af48dbc
+          BUFFER_CHANNEL_ID: 6b26b30fb77058c040267c70
+          # Solo los eventos creados desde que empezó a publicarse (no los que ya estaban)
+          POST_SINCE: '2026-12-20'
+        run: node scripts/post-to-x.mjs
