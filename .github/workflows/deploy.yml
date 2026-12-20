@@ -141,5 +141,5 @@ jobs:
           BUFFER_ORG_ID: 6b26b1432c49835e9af48dbc
           BUFFER_CHANNEL_ID: 6b26b30fb77058c040267c70
           # Solo los eventos creados desde que empezó a publicarse (no los que ya estaban)
-          POST_SINCE: '2026-12-20'
+          POST_SINCE: '2026-12-18'
         run: node scripts/post-to-x.mjs
