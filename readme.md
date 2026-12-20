@@ -108,6 +108,18 @@ Requisito: en *Settings → Pages*, el origen (*Source*) debe ser **GitHub Actio
 
 Las URLs que no existen sirven `404.html`. Si la URL es de un evento cuya página aún no se ha generado (creado entre dos publicaciones) o cuyo título ha cambiado, la página consulta la API y redirige a la URL correcta o muestra el evento. Los enlaces antiguos `comicplan.com/?id=N` redirigen a la página del evento.
 
+#### Anuncios en X (Twitter)
+
+Después de cada publicación, el job *Anunciar eventos nuevos en X* (`scripts/post-to-x.mjs`) publica a través de [Buffer](https://buffer.com) un post por cada evento nuevo en la cuenta de ComicPlan en X. El texto lo arma `scripts/lib/social-post.mjs`: tipo y título, fecha, lugar, la primera frase de la descripción si aporta algo, el enlace a la página del evento (X enseña la tarjeta grande con su imagen para compartir; lleva `utm_source=x&utm_campaign=evento` para medir las visitas en Analytics) y `#cómic` con la provincia.
+
+- Solo se anuncian los eventos creados desde `POST_SINCE` (en el workflow) y en los últimos 14 días, que no están cancelados ni aplazados y que aún llegan a tiempo: hasta 3 horas antes de empezar, o hasta las 10:00 de su primer día si son de todo el día.
+- **Cola o al momento.** Los que más tiempo tienen van a la cola de Buffer, que los publica en los huecos de su horario (*Settings → Posting schedule*: 9:30, 13:30, 18:30, 21:30 y 22:30), hasta llenar sus 10 huecos. Los que no caben, que son los más próximos, se publican al momento. Si Buffer pone en cola un post para después del límite de su evento, se publica al momento.
+- No guarda estado: los eventos ya anunciados se sacan del enlace de los posts del canal en Buffer (los enviados se conservan dos años). Si la página del evento aún no está publicada, se espera a la siguiente publicación.
+- Cabe en el plan gratuito de Buffer: gasta 1 llamada para leer los posts, 1 por post y 1 más por cada post de la cola que haya que adelantar (unas 300 de las 1.000 al mes), y se para si quedan menos de 150 llamadas en 30 días o 50 en 24 horas.
+- Necesita el secreto `BUFFER_API_KEY` del repositorio (clave de *Settings → API* en Buffer); sin él, el job no hace nada. La organización y el canal de Buffer van en el workflow.
+
+Para ver qué publicaría sin crear nada: `DRY_RUN=1 POST_SINCE=2026-12-20 node scripts/post-to-x.mjs` (con `BUFFER_API_KEY`, `BUFFER_ORG_ID` y `BUFFER_CHANNEL_ID` descuenta además lo ya publicado).
+
 ## Uso
 
 1. **Visualización Inicial**: Al abrir la página, se listan automáticamente los eventos más recientes.
