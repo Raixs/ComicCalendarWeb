@@ -20,6 +20,9 @@ import { typeInk } from '../../js/modules/event-card.js';
 import { eventTiming } from '../../js/modules/calendar-links.js';
 import { eventStatus } from './event-page.mjs';
 import { provinceOf } from './hub-pages.mjs';
+import { cleanTitle } from './editions.mjs';
+
+export { cleanTitle };
 
 export const IMAGE_WIDTH = 1200;
 export const IMAGE_HEIGHT = 630;
@@ -58,17 +61,6 @@ const PIN = `data:image/svg+xml;base64,${Buffer.from(
 /** ¿Lleva imagen propia? Solo los eventos que aún no han terminado. */
 export function hasEventImage(event, today) {
     return eventTiming(event).endDay >= today;
-}
-
-const STATUS_WORD = 'cancelad[oa]s?|suspendid[oa]s?|aplazad[oa]s?|pospuest[oa]s?';
-
-/** Título sin la marca de estado: "[CANCELADO] José Luis Ágreda en Madrid" → "José Luis Ágreda en Madrid". */
-export function cleanTitle(summary) {
-    return String(summary ?? '')
-        .replace(new RegExp(`\\s*[[(]\\s*(?:${STATUS_WORD})\\s*[\\])]\\s*`, 'gi'), ' ')
-        .replace(new RegExp(`^\\s*(?:${STATUS_WORD})\\s*[:\\-–]\\s*`, 'i'), '')
-        .replace(/\s+/g, ' ')
-        .trim();
 }
 
 /** Tamaño del título según su longitud: así el título y el lugar caben siempre (3 líneas; 4 a 60 px). */

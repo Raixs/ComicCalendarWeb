@@ -3,7 +3,9 @@
 // Las genera scripts/build-site.mjs con el catálogo completo.
 //
 // Cada página lista los próximos eventos (agrupados por mes) y los del último año, con un
-// texto de entrada calculado con los datos. Se indexa si tiene algún evento próximo o al
+// texto de entrada calculado con los datos. Las de provincia añaden su historial (eventos
+// por año, meses y ciudades con más actividad y eventos que se repiten), que les da
+// contenido propio aunque ahora no haya nada anunciado. Se indexa si tiene algún evento próximo o al
 // menos MIN_RECENT_EVENTS en el último año; si no, se genera igual (las páginas de evento
 // enlazan a ella) pero con noindex y fuera del sitemap.
 import { DateUtils } from '../../js/modules/utils.js';
@@ -13,6 +15,7 @@ import { typeInk } from '../../js/modules/event-card.js';
 import { provincesData } from '../../js/modules/provinces-data.js';
 import { truncate } from '../../js/modules/calendar-links.js';
 import { SITE_URL, OG_IMAGE, OG_IMAGE_ALT, eventTiming, isIndexable, headAssets, siteHeader, siteFooter } from './event-page.mjs';
+import { recurringEvents } from './editions.mjs';
 
 export const MIN_RECENT_EVENTS = 3;
 const MAX_UPCOMING = 200;
@@ -140,6 +143,91 @@ function hubData(events, today) {
     };
 }
 
+// Nombres de la misma ciudad (por slug): bilingües, con o sin artículo, abreviados…
+const CITY_ALIASES = {
+    bilbo: 'bilbao',
+    'la-coruna': 'a-coruna',
+    'palma-de-mallorca': 'palma',
+    'la-laguna': 'san-cristobal-de-la-laguna',
+    vitoria: 'vitoria-gasteiz',
+    gasteiz: 'vitoria-gasteiz',
+    'castellon-de-la-plana': 'castello-de-la-plana',
+    castellon: 'castello-de-la-plana',
+    gerona: 'girona',
+    donostia: 'san-sebastian',
+    'san-sebastian-donostia': 'san-sebastian',
+    'donostia-san-sebastian': 'san-sebastian',
+    orense: 'ourense',
+    lerida: 'lleida',
+    elche: 'elx'
+};
+const MIN_CITY_SHARE = 0.15;
+const MIN_EVENTS_FOR_MONTHS = 10;
+
+/**
+ * Ciudades con más eventos de una provincia (al menos un 15 %, como mucho tres). Une las
+ * variantes del nombre y descarta las que son otra provincia (errores de datos, como un
+ * evento de Madrid con provincia Cáceres).
+ */
+export function topCities(events, provinceSlug) {
+    const groups = new Map();
+    for (const event of events) {
+        const slug = slugify(event.city);
+        if (!slug) continue;
+        const key = CITY_ALIASES[slug] || slug;
+        if (!groups.has(key)) groups.set(key, { n: 0, names: new Map() });
+        const group = groups.get(key);
+        group.n += 1;
+        group.names.set(event.city, (group.names.get(event.city) || 0) + 1);
+    }
+    return [...groups.values()]
+        .map((group) => ({ name: [...group.names.entries()].sort((a, b) => b[1] - a[1])[0][0], n: group.n }))
+        .filter((city) => {
+            const other = provinceOf({ province: city.name });
+            return city.n / events.length >= MIN_CITY_SHARE && !(other && other.slug !== provinceSlug);
+        })
+        .sort((a, b) => b.n - a.n)
+        .slice(0, 3);
+}
+
+/**
+ * Historial de una provincia con todo el catálogo: total y primer año, eventos de los
+ * últimos cinco años, meses y ciudades con más actividad y eventos que se repiten.
+ */
+export function hubHistory(events, today, provinceSlug) {
+    const unique = dedupe(events);
+    if (!unique.length) return null;
+    const year = Number(today.slice(0, 4));
+    const byYear = new Map();
+    const byMonth = new Map();
+    for (const event of unique) {
+        const p = DateUtils.parseDateTime(event.start_date);
+        byYear.set(p.year, (byYear.get(p.year) || 0) + 1);
+        byMonth.set(p.month, (byMonth.get(p.month) || 0) + 1);
+    }
+    const perYear = [];
+    for (let y = year - 4; y <= year; y += 1) perYear.push({ year: y, n: byYear.get(y) || 0 });
+    const topMonths = unique.length >= MIN_EVENTS_FOR_MONTHS
+        ? [...byMonth.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 3).map(([month]) => DateUtils.MONTH_NAMES[month])
+        : [];
+    return {
+        total: unique.length,
+        firstYear: Math.min(...byYear.keys()),
+        perYear,
+        topMonths,
+        cities: topCities(unique, provinceSlug),
+        recurring: recurringEvents(unique, today)
+    };
+}
+
+/** "la mayoría en Santander" / "sobre todo en Vigo y Pontevedra" (o '' si no hay datos). */
+function citiesPhrase(history) {
+    const { cities, total } = history;
+    if (!cities.length) return '';
+    if (cities[0].n / total >= 0.5) return `la mayoría en ${cities[0].name}`;
+    return `sobre todo en ${joinList(cities.map((city) => city.name))}`;
+}
+
 /**
  * Agrupa el catálogo en páginas de provincia y de tipo.
  * Solo hay página para las provincias y tipos con algún evento.
@@ -164,7 +252,10 @@ export function buildHubs(events, today) {
 
     const provinces = PROVINCES
         .filter((province) => byProvince.has(province))
-        .map((province) => ({ kind: 'province', ...province, ...hubData(byProvince.get(province), today) }));
+        .map((province) => ({
+            kind: 'province', ...province, ...hubData(byProvince.get(province), today),
+            history: hubHistory(byProvince.get(province), today, province.slug)
+        }));
     const types = EVENT_TYPES
         .filter((type) => byType.has(type))
         .map((type) => ({ kind: 'type', ...type, ...hubData(byType.get(type), today) }));
@@ -265,6 +356,16 @@ export function hubIntro(hub, today) {
             return {
                 html: `${escapeHTML(lead)} ${nextEventSentence(hub.upcoming[0], today)}`,
                 text: withUpdated(`Agenda de eventos de cómic en ${hub.name}: ${count(n, 'evento próximo', 'eventos próximos')}${breakdown ? ` (${breakdown})` : ''}.`)
+            };
+        }
+        const history = hub.history;
+        if (history) {
+            const where = citiesPhrase(history);
+            const months = history.topMonths.length ? ` Los meses con más actividad suelen ser ${joinList(history.topMonths)}.` : '';
+            const below = [history.recurring.length ? 'los que se repiten' : '', hub.recent.length ? 'los más recientes' : ''].filter(Boolean);
+            return {
+                html: escapeHTML(`Ahora mismo no hay eventos de cómic anunciados en ${hub.name}, pero nuestro calendario recoge ${count(history.total, 'evento', 'eventos')} desde ${history.firstYear}${where ? `, ${where}` : ''}.${months}${below.length ? ` Abajo tienes ${joinList(below)}.` : ''}`),
+                text: withUpdated(`Eventos de cómic en ${hub.name}: ${history.total} desde ${history.firstYear}${where ? `, ${where}` : ''}. Los que se repiten cada año y los más recientes.`)
             };
         }
         const recent = hub.recent.length
@@ -463,7 +564,7 @@ const HOME = { name: 'Inicio', path: '/' };
 const PROVINCES_INDEX = { name: 'Provincias', path: '/provincias/' };
 const TYPES_INDEX = { name: 'Tipos de evento', path: '/tipos/' };
 
-function eventSections(hub, today, { showProvince, upcomingTitle, recentTitle }) {
+function eventSections(hub, today, { showProvince, upcomingTitle, recentTitle, middle = '' }) {
     const upcoming = hub.upcoming.length ? `
         <section class="hub-section" aria-labelledby="proximos">
             <h2 class="hub-section-title" id="proximos">${escapeHTML(upcomingTitle)}</h2>${upcomingHTML(hub, today, showProvince)}
@@ -474,7 +575,51 @@ function eventSections(hub, today, { showProvince, upcomingTitle, recentTitle })
             <ol class="hub-list hub-list-past">${hub.recent.slice(0, MAX_RECENT).map((event) => hubItemHTML(event, { today, showProvince })).join('')}
             </ol>
         </section>` : '';
-    return upcoming + recent;
+    return upcoming + middle + recent;
+}
+
+const EDITION_TYPES = new Set(['convenciones', 'ferias', 'exposiciones']);
+
+/**
+ * Sección «Historial en …» de una provincia. Sin eventos próximos, el resumen ya va en la
+ * entrada de la página y aquí no se repite.
+ */
+function historyHTML(hub) {
+    const history = hub.history;
+    if (!history) return '';
+    const withLead = hub.upcoming.length > 0;
+    const where = citiesPhrase(history);
+    const lead = `Nuestro calendario recoge ${count(history.total, 'evento', 'eventos')} de cómic en ${hub.name} desde ${history.firstYear}${where ? `, ${where}` : ''}.`
+        + (history.topMonths.length ? ` Los meses con más actividad suelen ser ${joinList(history.topMonths)}.` : '');
+    const max = Math.max(1, ...history.perYear.map((item) => item.n));
+    const years = history.perYear.map(({ year, n }) => `
+                <li class="hub-year">
+                    <span class="hub-year-label">${year}</span>
+                    <span class="hub-year-bar" aria-hidden="true"><span style="width: ${Math.round((n / max) * 100)}%"></span></span>
+                    <span class="hub-year-n">${count(n, 'evento', 'eventos')}</span>
+                </li>`).join('');
+    const recurring = history.recurring.map((item) => {
+        const type = typeOf(item.link);
+        const times = count(item.count, ...(type && EDITION_TYPES.has(type.slug) ? ['edición', 'ediciones'] : ['vez', 'veces']));
+        const span = item.firstYear === item.lastYear ? `${item.firstYear}` : `${item.firstYear}–${item.lastYear}`;
+        const next = item.next ? ` · próxima: ${eventTiming(item.next).dateText}` : '';
+        return `
+                <li>
+                    <a class="hub-title" href="${eventPath(item.link)}">${escapeHTML(item.title)}</a>
+                    <span class="hub-meta">${escapeHTML(`${times} · ${span}${next}`)}</span>
+                </li>`;
+    }).join('');
+    return `
+        <section class="hub-section" aria-labelledby="historial">
+            <h2 class="hub-section-title" id="historial">Historial en ${escapeHTML(hub.name)}</h2>
+${withLead ? `            <p class="hub-history-lead">${escapeHTML(lead)}</p>
+` : ''}            <h3 class="hub-more-title">Eventos por año</h3>
+            <ol class="hub-years">${years}
+            </ol>${recurring ? `
+            <h3 class="hub-more-title">Eventos que se repiten</h3>
+            <ul class="hub-recurring">${recurring}
+            </ul>` : ''}
+        </section>`;
 }
 
 /**
@@ -514,7 +659,8 @@ export function renderProvincePage(hub, { today, provinces }) {
         body: eventSections(hub, today, {
             showProvince: false,
             upcomingTitle: `Próximos eventos en ${hub.name}`,
-            recentTitle: `Eventos recientes en ${hub.name}`
+            recentTitle: `Eventos recientes en ${hub.name}`,
+            middle: historyHTML(hub)
         }) + more
     });
 }
@@ -582,6 +728,13 @@ export function renderProvincesIndex({ provinces }) {
                 <h2 class="hub-community-title">${escapeHTML(community)}</h2>${chipsHTML(hubs.map((hub) => ({ href: hub.path, text: hub.name, n: hub.upcoming.length })), `Provincias de ${community}`)}
             </section>`).join('');
 
+    // Último año: total y provincias con más actividad
+    const lastYear = provinces.reduce((sum, hub) => sum + hub.recent.length, 0);
+    const busiest = [...provinces].filter((hub) => hub.recent.length)
+        .sort((a, b) => b.recent.length - a.recent.length || a.name.localeCompare(b.name, 'es')).slice(0, 5);
+    const summary = lastYear ? `
+        <p class="hub-history-lead">En el último año se han celebrado ${count(lastYear, 'evento', 'eventos')} de cómic en ${count(provinces.filter((hub) => hub.recent.length).length, 'provincia', 'provincias')}. Las que más actividad han tenido: ${joinList(busiest.map((hub) => `<a href="${hub.path}">${escapeHTML(hub.name)}</a> (${hub.recent.length})`))}.</p>` : '';
+
     const description = 'Eventos de cómic por provincia: convenciones, presentaciones, firmas, exposiciones y talleres en toda España, con fechas y direcciones.';
     return renderListingPage({
         path: PROVINCES_INDEX.path,
@@ -595,7 +748,7 @@ export function renderProvincesIndex({ provinces }) {
         intro: total
             ? `En la agenda hay ${count(total, 'evento', 'eventos')} de cómic en ${count(withEvents, 'provincia', 'provincias')}. Elige la tuya para ver las fechas, los horarios y las direcciones; el número indica los próximos eventos.`
             : 'Elige una provincia para ver sus eventos de cómic, con fechas, horarios y direcciones.',
-        body: `
+        body: `${summary}
         <div class="hub-communities">${groups}
         </div>
         <p class="hub-more-links mt-4"><a href="/tipos/">Ver por tipo de evento</a> · <a href="/">Agenda de esta semana</a></p>`

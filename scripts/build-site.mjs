@@ -25,6 +25,7 @@ import { eventCardHTML } from '../js/modules/event-card.js';
 import { SITE_URL, renderEventPage, renderNotFoundPage, isIndexable, eventTiming } from './lib/event-page.mjs';
 import { createAssetVersioner } from './lib/asset-version.mjs';
 import { createEventImageRenderer, hasEventImage } from './lib/event-image.mjs';
+import { buildEditionIndex, nextEdition } from './lib/editions.mjs';
 import { prerenderAgenda } from './lib/home-agenda.mjs';
 import {
     buildHubs, prerenderExplore, renderProvincePage, renderTypePage, renderProvincesIndex, renderTypesIndex,
@@ -185,6 +186,8 @@ async function main() {
     // los pasados, la genérica (así cada publicación solo genera unas decenas de imágenes).
     const findRelated = buildRelatedFinder(events, today);
     const renderEventImage = await createEventImageRenderer();
+    // Otras fechas del mismo evento (ediciones de otros años), con todo el catálogo
+    const editionIndex = buildEditionIndex(events);
     let images = 0;
     let imageBytes = 0;
     const imagesStarted = Date.now();
@@ -207,8 +210,10 @@ async function main() {
                 imageBytes += png.length;
             }
 
+            const others = editionIndex.othersOf(event);
+            const editions = others.length ? { others, next: nextEdition(others, today) } : null;
             const html = versionHTML(renderEventPage(event, {
-                today, related, relatedTitle: title, DOMParserImpl: DOMParser, hubs: hubs.hubsOf(event), image
+                today, related, relatedTitle: title, DOMParserImpl: DOMParser, hubs: hubs.hubsOf(event), image, editions
             }));
             await writeFile(path.join(dir, 'index.html'), html);
 
