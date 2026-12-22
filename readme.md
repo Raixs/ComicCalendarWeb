@@ -21,7 +21,7 @@
 El frontend de **Comic Calendar** proporciona las siguientes funcionalidades:
 
 - **Listado de Eventos**: Muestra los eventos de cómics más recientes en España.
-- **Búsqueda por Fecha y Provincia**: Permite a los usuarios filtrar eventos según la fecha (mes y año) y la provincia.
+- **Búsqueda por fecha, provincia y tipo**: por mes o por rango de fechas, provincia, comunidad, ciudad y tipo de evento (los tipos y las comunidades, en desplegables).
 - **Mostrar Más Eventos**: Carga más eventos utilizando paginación cuando se realiza una búsqueda.
 - **Descripciones Expandibles**: Los textos largos en las descripciones de eventos se pueden expandir con la opción "Mostrar más".
 - **Diseño Responsivo y Moderno**: La interfaz está diseñada para ser sencilla y accesible en dispositivos móviles y de escritorio.
@@ -123,7 +123,7 @@ Para ver qué publicaría sin crear nada: `DRY_RUN=1 POST_SINCE=2026-12-20 node 
 ## Uso
 
 1. **Visualización Inicial**: Al abrir la página, se listan automáticamente los eventos más recientes.
-2. **Búsqueda de Eventos**: Utiliza el formulario en la parte superior para buscar eventos por fecha (mes y año) y/o provincia.
+2. **Búsqueda de Eventos**: Utiliza el formulario en la parte superior para buscar eventos por nombre, mes o fechas, provincia, comunidad, ciudad o tipo.
 3. **Paginación**: Si hay más eventos disponibles, se muestra un botón "Mostrar más" para cargar más resultados.
 4. **Expansión de Descripciones**: Haz clic en "Mostrar más" dentro de una descripción para ver el contenido completo.
 
@@ -133,7 +133,7 @@ Para ver qué publicaría sin crear nada: `DRY_RUN=1 POST_SINCE=2026-12-20 node 
 - **`styles.css`**: Archivo de estilos para la página.
 - **`js/app.js`**: Punto de entrada de la aplicación.
 - **`js/modules/`**: Módulos de la aplicación (eventos, búsqueda, modales, autenticación, analítica, utilidades).
-- **`templates/modals/`**: Plantillas HTML de los modales, que se cargan al arrancar.
+- **`templates/modals/`**: Plantillas HTML de los modales. Se descargan la primera vez que se abren (la de detalles del evento, al arrancar); los enlaces que los abren llevan `data-modal="<id>"`.
 - **`tests/`**: Pruebas con el ejecutor de pruebas de Node (`node:test`).
 - **`README.md`**: Documentación del proyecto.
 

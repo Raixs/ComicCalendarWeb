@@ -22,6 +22,7 @@ export const CONFIG = {
     EXTERNAL_URLS: {
         GITHUB: 'https://github.com/malambra/comicCalendar',
         INSTAGRAM: 'https://www.instagram.com/comicplan',
+        X: 'https://x.com/ComicPlan',
         BLOG: 'https://blog.comicplan.com/',
         TELEGRAM_BOT: 'https://t.me/eventoscomic_bot',
         CONTACT_EMAIL: 'contacto@comicplan.com',
@@ -38,8 +39,7 @@ export const CONFIG = {
         CONTACT: 'contactModal',
         TELEGRAM_BOT: 'telegramBotModal',
         COOKIES_POLICY: 'cookieModal',
-        GRAPHS: 'graficasModal',
-        COOKIE_CONSENT: 'cookieconsent3'
+        GRAPHS: 'graficasModal'
     },
     
     // Selectores DOM frecuentes

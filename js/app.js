@@ -2,9 +2,9 @@
 import { CONFIG, APP_STATE } from './config.js';
 import { AuthManager, AuthEventHandlers } from './modules/auth.js';
 import { EventsManager, EventsRenderer } from './modules/events.js';
-import { SearchEventHandlers, FilterUtils } from './modules/search.js';
+import { SearchEventHandlers, FilterUtils, ProvinceManager } from './modules/search.js';
 import { ModalEventHandlers, GraphsManager, ModalManager } from './modules/modals.js';
-import { ServicesInitializer } from './modules/analytics.js';
+import { setupCookieBanner } from './modules/cookie-banner.js';
 import { AlertManager, ShareUtils } from './modules/ui.js';
 import { URLUtils } from './modules/utils.js';
 import { logger } from './modules/logger.js';
@@ -42,14 +42,16 @@ class ComicCalendarApp {
             const hasPrerenderedEvents = Boolean(document.querySelector(`${CONFIG.SELECTORS.EVENTS_CONTAINER} .event-card`));
             const hasCachedEvents = EventsManager.renderCachedEvents();
 
-            // Modales y validación del token en paralelo con la petición de eventos
+            // El modal de detalles (se abre desde cualquier tarjeta) y la validación del token, en
+            // paralelo con la petición de eventos. Los demás modales se cargan al abrirlos.
+            this.registerModalSetup();
             await Promise.all([
-                this.loadEssentialModals(),
+                ModalManager.ensure(CONFIG.MODAL_IDS.EVENT_DETAILS),
                 AuthManager.checkAuthentication()
             ]);
 
-            // Inicializar servicios de terceros
-            ServicesInitializer.initializeAll();
+            // Aviso de cookies (franja) y Google Analytics si se aceptaron las analíticas
+            setupCookieBanner();
 
             // Configurar event listeners
             this.setupEventListeners();
@@ -77,41 +79,19 @@ class ComicCalendarApp {
     }
 
     /**
-     * Cargar modales esenciales
+     * Qué preparar en cada modal cuando se carga (se descargan al abrirlos por primera vez):
+     * el formulario de inicio de sesión y las provincias de los de subir y editar eventos.
      */
-    async loadEssentialModals() {
-        // Lista de todos los modales que se cargan al inicio
-        const modalsToLoad = [
-            'login',
-            'event-details',
-            'edit-event',
-            'upload-event',
-            'delete-confirm',
-            'contact',
-            'telegram-bot',
-            'cookies-policy',
-            'graphs'
-        ];
-
-        // Descargar todas las plantillas en paralelo e insertarlas en orden
-        const templates = await Promise.all(
-            modalsToLoad.map(modalName => ModalManager.loadModalTemplate(modalName))
-        );
-
-        let container = document.getElementById('modal-container');
-        if (!container) {
-            container = document.createElement('div');
-            container.id = 'modal-container';
-            document.body.appendChild(container);
-        }
-
-        templates.forEach((template, i) => {
-            if (template) {
-                container.insertAdjacentHTML('beforeend', template);
-                logger.debug(`✅ Modal ${modalsToLoad[i]} cargado correctamente`);
-            } else {
-                console.warn(`⚠️ No se pudo cargar el modal ${modalsToLoad[i]}`);
-            }
+    registerModalSetup() {
+        const { MODAL_IDS } = CONFIG;
+        ModalManager.whenLoaded(MODAL_IDS.LOGIN, () => AuthEventHandlers.setupAuthEventListeners());
+        ModalManager.whenLoaded(MODAL_IDS.UPLOAD_EVENT, () => {
+            ProvinceManager.populateProvinceSelect('upload-province');
+            ProvinceManager.setupCommunityAutoUpdate('upload-province', 'upload-community');
+        });
+        ModalManager.whenLoaded(MODAL_IDS.EDIT_EVENT, () => {
+            ProvinceManager.populateProvinceSelect('edit-province');
+            ProvinceManager.setupCommunityAutoUpdate('edit-province', 'edit-community');
         });
     }
 
@@ -119,9 +99,6 @@ class ComicCalendarApp {
      * Configurar todos los event listeners
      */
     setupEventListeners() {
-        // Autenticación
-        AuthEventHandlers.setupAuthEventListeners();
-
         // Búsqueda
         SearchEventHandlers.setupSearchEventListeners();
 

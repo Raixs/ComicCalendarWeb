@@ -697,6 +697,84 @@ footer a:hover {
     color: #fff;
 }
 
+/* Pie común (portada y páginas generadas): columnas de enlaces */
+.site-footer-cols {
+    display: grid;
+    gap: 1.5rem 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    text-align: left;
+}
+
+.site-footer-about {
+    grid-column: span 1;
+    max-width: 20rem;
+}
+
+.site-footer-about p {
+    margin: 0 0 0.5rem;
+    color: #c9d2e0;
+    font-size: 0.9rem;
+}
+
+.site-footer .site-footer-brand {
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 75;
+    font-weight: 800;
+    font-size: 1.3rem;
+    color: #fff;
+}
+
+.site-footer-title {
+    margin: 0 0 0.6rem;
+    font-family: "Archivo", "Roboto", sans-serif;
+    font-variation-settings: "wdth" 75;
+    font-weight: 800;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--yellow-400);
+}
+
+.site-footer ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.site-footer li {
+    margin-bottom: 0.4rem;
+}
+
+.site-footer a,
+.site-footer-button {
+    color: #fff;
+    text-decoration: none;
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible,
+.site-footer-button:hover,
+.site-footer-button:focus-visible {
+    color: #ffe898;
+    text-decoration: underline;
+}
+
+.site-footer-button {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    text-align: left;
+}
+
+.site-footer-updated {
+    margin: 1.5rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    font-size: 0.85rem;
+    color: #c9d2e0;
+}
+
 /* Animaciones */
 @keyframes spin {
     to {

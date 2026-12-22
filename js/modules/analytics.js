@@ -1,5 +1,5 @@
 // Módulo de Google Analytics y gestión de cookies
-import { CONFIG, APP_STATE } from '../config.js';
+import { APP_STATE } from '../config.js';
 import { logger } from './logger.js';
 
 export class AnalyticsManager {
@@ -77,101 +77,23 @@ export class AnalyticsManager {
 }
 
 /**
- * Gestor de consentimiento de cookies
+ * Consentimiento de cookies: "necessary" o "all" (con analíticas). El aviso está en
+ * js/modules/cookie-banner.js.
  */
 export class CookieConsentManager {
     static getConsent() {
         try {
-            return localStorage.getItem("cookieConsent");
+            return localStorage.getItem('cookieConsent');
         } catch (error) {
             return null;
         }
     }
 
-    static initialize() {
-        // Si aún no ha elegido, preguntar. Si ya eligió "all", AnalyticsManager.initialize() carga GA.
-        if (!this.getConsent()) {
-            this.showConsentModal();
-        }
-    }
-
-    static showConsentModal() {
+    static setConsent(type) {
         try {
-            if (!CONFIG || !CONFIG.MODAL_IDS || !CONFIG.MODAL_IDS.COOKIE_CONSENT) {
-                console.error('CONFIG no está disponible para modal de cookies');
-                return;
-            }
-            
-            const modalElement = document.getElementById(CONFIG.MODAL_IDS.COOKIE_CONSENT);
-            if (!modalElement) {
-                console.error(`Modal de cookies no encontrado: ${CONFIG.MODAL_IDS.COOKIE_CONSENT}`);
-                return;
-            }
-            
-            const cookieModal = new bootstrap.Modal(modalElement);
-            cookieModal.show();
+            localStorage.setItem('cookieConsent', type);
         } catch (error) {
-            console.error('Error mostrando modal de consentimiento:', error);
+            // Sin almacenamiento disponible: la elección solo dura esta visita
         }
-    }
-
-    static setCookieConsent(consentType) {
-        localStorage.setItem("cookieConsent", consentType);
-        this.hideConsentModal();
-        
-        if (consentType === "all") {
-            AnalyticsManager.enableAnalytics();
-        }
-    }
-
-    static hideConsentModal() {
-        try {
-            if (!CONFIG || !CONFIG.MODAL_IDS || !CONFIG.MODAL_IDS.COOKIE_CONSENT) {
-                console.error('CONFIG no está disponible para ocultar modal de cookies');
-                return;
-            }
-            
-            const modalElement = document.getElementById(CONFIG.MODAL_IDS.COOKIE_CONSENT);
-            if (!modalElement) {
-                console.error(`Modal de cookies no encontrado: ${CONFIG.MODAL_IDS.COOKIE_CONSENT}`);
-                return;
-            }
-            
-            const cookieModal = bootstrap.Modal.getInstance(modalElement);
-            if (cookieModal) {
-                cookieModal.hide();
-            }
-        } catch (error) {
-            console.error('Error al ocultar modal de consentimiento de cookies:', error);
-        }
-    }
-
-    static setupEventListeners() {
-        // Event listeners para los botones de consentimiento
-        const acceptNecessaryBtn = document.querySelector(".btn-accept-necessary");
-        const acceptAllBtn = document.querySelector(".btn-accept-all");
-
-        if (acceptNecessaryBtn) {
-            acceptNecessaryBtn.addEventListener("click", () => {
-                this.setCookieConsent("necessary");
-            });
-        }
-
-        if (acceptAllBtn) {
-            acceptAllBtn.addEventListener("click", () => {
-                this.setCookieConsent("all");
-            });
-        }
-    }
-}
-
-/**
- * Inicializador de servicios
- */
-export class ServicesInitializer {
-    static initializeAll() {
-        AnalyticsManager.initialize();
-        CookieConsentManager.initialize();
-        CookieConsentManager.setupEventListeners();
     }
 }

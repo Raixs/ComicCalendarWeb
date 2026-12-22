@@ -1,34 +1,9 @@
 // Script común de las páginas generadas (páginas de evento y 404):
 // banner de cookies, Google Analytics solo con consentimiento y botón de compartir.
 // El consentimiento se guarda en la misma clave que la portada, así que se elige una sola vez.
-import { AnalyticsManager, CookieConsentManager } from './modules/analytics.js';
+import { setupCookieBanner } from './modules/cookie-banner.js';
 
-const CONSENT_KEY = 'cookieConsent';
-const banner = document.getElementById('cookie-banner');
-
-function setConsent(type) {
-    try {
-        localStorage.setItem(CONSENT_KEY, type);
-    } catch {
-        // Sin almacenamiento disponible: la elección solo dura esta visita
-    }
-    if (banner) banner.hidden = true;
-    if (type === 'all') AnalyticsManager.initialize();
-}
-
-document.querySelectorAll('[data-cookie-consent]').forEach((button) => {
-    button.addEventListener('click', () => setConsent(button.dataset.cookieConsent));
-});
-
-document.querySelectorAll('[data-cookie-settings]').forEach((button) => {
-    button.addEventListener('click', () => {
-        if (banner) banner.hidden = false;
-    });
-});
-
-const consent = CookieConsentManager.getConsent();
-if (!consent && banner) banner.hidden = false;
-if (consent === 'all') AnalyticsManager.initialize();
+setupCookieBanner();
 
 // Compartir
 const shareButton = document.getElementById('share-button');

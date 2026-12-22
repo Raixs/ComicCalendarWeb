@@ -188,6 +188,9 @@ describe('integración con la portada', () => {
     it('la página de evento lleva el menú, el banner de cookies y el script común', () => {
         const html = renderEventPage(baseEvent, { today: '2026-12-06', DOMParserImpl: DOMParser });
         assert.match(html, /<a href="\/#contacto">Contacto<\/a>/);
+        // Pie común: redes y política de cookies
+        assert.match(html, /<a href="https:\/\/x\.com\/ComicPlan" target="_blank" rel="noopener">X<\/a>/);
+        assert.match(html, /<button type="button" class="site-footer-button" data-cookie-settings>Configurar cookies<\/button>/);
         assert.match(html, /id="cookie-banner"[^>]*hidden/);
         assert.match(html, /<script type="module" src="\/js\/event-page\.js"><\/script>/);
         // Sin scripts en línea aparte del JSON-LD

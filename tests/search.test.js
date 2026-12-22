@@ -7,7 +7,7 @@ globalThis.document = {
     getElementById: (id) => (id in fields ? fields[id] : null)
 };
 
-const { SearchManager } = await import('../js/modules/search.js');
+const { SearchManager, ProvinceManager } = await import('../js/modules/search.js');
 const { APP_STATE } = await import('../js/config.js');
 
 function setForm(values) {
@@ -38,11 +38,23 @@ describe('SearchManager.buildQueryParams', () => {
         assert.equal(searchCriteria.upcomingOnly, false);
     });
 
-    it('con un año no se fuerza "desde hoy"', () => {
-        setForm({ year: '2024' });
+    it('con un rango de fechas no se fuerza "desde hoy"', () => {
+        setForm({ 'start-date': '2024-03-01', 'end-date': '2024-03-31' });
         const { filters, searchCriteria } = SearchManager.buildQueryParams();
-        assert.equal(filters, 'start_date=2024-01-01&end_date=2024-12-31');
+        assert.equal(filters, 'start_date=2024-03-01&end_date=2024-03-31');
         assert.equal(searchCriteria.upcomingOnly, false);
+    });
+
+    it('un mes sin año es el próximo que llegue', () => {
+        setForm({ month: '3' });
+        assert.equal(SearchManager.buildQueryParams().filters, 'start_date=2027-03-01&end_date=2027-03-31');
+    });
+
+    it('tipo y comunidad de los desplegables, tal cual', () => {
+        setForm({ 'adv-type': 'Club de lectura', 'adv-community': 'Castilla y León' });
+        const params = new URLSearchParams(SearchManager.buildQueryParams().filters);
+        assert.equal(params.get('type'), 'Club de lectura');
+        assert.equal(params.get('community'), 'Castilla y León');
     });
 
     it('codifica y recorta los textos', () => {
@@ -108,5 +120,16 @@ describe('SearchManager.orderResults', () => {
     it('búsquedas del pasado: orden de la API (lo más reciente primero)', () => {
         const ordered = SearchManager.orderResults({ events, total: 3 }, { upcomingOnly: false, startDateQuery: '2019-01-01' });
         assert.deepEqual(ordered.map((e) => e.summary), ['C', 'A', 'B']);
+    });
+});
+
+describe('ProvinceManager.communityOptions', () => {
+    it('comunidades sin repetir, por orden alfabético y «Nacional» al final', () => {
+        const options = ProvinceManager.communityOptions();
+        assert.equal(new Set(options).size, options.length);
+        assert.equal(options[0], 'Andalucía');
+        assert.equal(options.at(-1), 'Nacional');
+        assert.ok(options.includes('Comunidad de Madrid'));
+        assert.equal(options.length, 20);
     });
 });
