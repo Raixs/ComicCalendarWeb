@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Genera la web completa en _site/: los ficheros estáticos actuales, una página HTML
 // por evento (/eventos/<slug>-<id>/, con su imagen para compartir si aún no ha pasado),
-// una por provincia (/provincias/<slug>/) y por tipo
+// una por provincia (/provincias/<slug>/), por comunidad con varias provincias
+// (/comunidades/<slug>/) y por tipo
 // de evento (/tipos/<slug>/), con sus índices, un sitemap.xml con las indexables y un
 // build-info.json con la versión del catálogo usada (la comprueba .github/workflows/deploy.yml
 // para publicar solo cuando hay cambios).
@@ -28,7 +29,7 @@ import { createEventImageRenderer, hasEventImage } from './lib/event-image.mjs';
 import { buildEditionIndex, nextEdition } from './lib/editions.mjs';
 import { prerenderAgenda } from './lib/home-agenda.mjs';
 import {
-    buildHubs, prerenderExplore, renderProvincePage, renderTypePage, renderProvincesIndex, renderTypesIndex,
+    buildHubs, prerenderExplore, renderProvincePage, renderCommunityPage, renderTypePage, renderProvincesIndex, renderTypesIndex,
     hubLastModified
 } from './lib/hub-pages.mjs';
 
@@ -229,6 +230,7 @@ async function main() {
         { path: '/provincias/', html: renderProvincesIndex(hubs), indexable: true, lastmod: today },
         { path: '/tipos/', html: renderTypesIndex(hubs), indexable: true, lastmod: today },
         ...hubs.provinces.map((hub) => ({ path: hub.path, html: renderProvincePage(hub, { today, ...hubs }), indexable: hub.indexable, lastmod: hubLastModified(hub, lastModified) })),
+        ...hubs.communities.map((hub) => ({ path: hub.path, html: renderCommunityPage(hub, { today, ...hubs }), indexable: hub.indexable, lastmod: hubLastModified(hub, lastModified) })),
         ...hubs.types.map((hub) => ({ path: hub.path, html: renderTypePage(hub, { today, ...hubs }), indexable: hub.indexable, lastmod: hubLastModified(hub, lastModified) }))
     ];
     for (const page of hubPages) {
@@ -255,7 +257,7 @@ async function main() {
     }, null, 2)}\n`);
 
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
-    console.log(`🧭 ${hubs.provinces.length} provincias y ${hubs.types.length} tipos (${indexedHubs.length} páginas indexables con los índices)`);
+    console.log(`🧭 ${hubs.provinces.length} provincias, ${hubs.communities.length} comunidades y ${hubs.types.length} tipos (${indexedHubs.length} páginas indexables con los índices)`);
     console.log(`✅ ${events.length} páginas de evento (${indexed} indexables en el sitemap) en ${OUT_DIR.startsWith(ROOT) ? path.relative(ROOT, OUT_DIR) : OUT_DIR}/ · ${seconds} s`);
 }
 

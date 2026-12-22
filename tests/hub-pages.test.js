@@ -88,8 +88,10 @@ describe('buildHubs', () => {
     });
 
     it('páginas de provincia y de tipo de un evento', () => {
+        // Madrid es una comunidad de una sola provincia: sin página de comunidad
         assert.deepEqual(hubs.hubsOf(events[0]), {
             province: { name: 'Madrid', path: '/provincias/madrid/' },
+            community: null,
             type: { name: 'Presentaciones', heading: 'Presentaciones de cómic', path: '/tipos/presentaciones/' }
         });
         assert.equal(hubs.hubsOf(events[8]).province.name, 'Álava');
@@ -198,7 +200,8 @@ describe('renderTypePage e índices', () => {
 
     it('índice de provincias por comunidad e índice de tipos', () => {
         const provinces = renderProvincesIndex(hubs);
-        assert.match(provinces, /<h2 class="hub-community-title">Cataluña<\/h2>/);
+        assert.match(provinces, /<h2 class="hub-community-title"><a href="\/comunidades\/cataluna\/">Cataluña<\/a><\/h2>/);
+        assert.match(provinces, /<h2 class="hub-community-title">Comunidad de Madrid<\/h2>/);
         assert.match(provinces, /En la agenda hay 5 eventos de cómic en 3 provincias/);
         assert.match(provinces, /<link rel="canonical" href="https:\/\/comicplan\.com\/provincias\/">/);
         const types = renderTypesIndex(hubs);

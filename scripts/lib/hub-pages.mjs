@@ -1,5 +1,6 @@
-// Páginas por provincia (/provincias/<slug>/) y por tipo de evento (/tipos/<slug>/), sus
-// índices (/provincias/ y /tipos/) y el bloque "Explora la agenda" de la portada.
+// Páginas por provincia (/provincias/<slug>/), por comunidad autónoma con varias provincias
+// (/comunidades/<slug>/) y por tipo de evento (/tipos/<slug>/), sus índices (/provincias/ y
+// /tipos/) y el bloque "Explora la agenda" de la portada.
 // Las genera scripts/build-site.mjs con el catálogo completo.
 //
 // Cada página lista los próximos eventos (agrupados por mes) y los del último año, con un
@@ -55,6 +56,28 @@ const PROVINCE_ALIASES = {
 export function provinceOf(event) {
     const slug = slugify(event?.province);
     return PROVINCE_BY_SLUG.get(PROVINCE_ALIASES[slug] || slug) || null;
+}
+
+/**
+ * Comunidades autónomas con más de una provincia: tienen página propia. Las de una sola
+ * (Madrid, Murcia, Asturias, Cantabria…) no, porque repetiría la de su provincia.
+ * `members` son sus provincias (de PROVINCES).
+ */
+export const COMMUNITIES = [...new Set(PROVINCES.map((province) => province.community))]
+    .map((name) => ({
+        name,
+        slug: slugify(name),
+        path: `/comunidades/${slugify(name)}/`,
+        members: PROVINCES.filter((province) => province.community === name)
+    }))
+    .filter((community) => community.members.length > 1);
+
+const COMMUNITY_BY_NAME = new Map(COMMUNITIES.map((community) => [community.name, community]));
+
+/** Comunidad (de COMMUNITIES) de un evento, o null si no tiene página (una sola provincia o sin provincia). */
+export function communityOf(event) {
+    const province = provinceOf(event);
+    return (province && COMMUNITY_BY_NAME.get(province.community)) || null;
 }
 
 /**
@@ -165,11 +188,14 @@ const MIN_CITY_SHARE = 0.15;
 const MIN_EVENTS_FOR_MONTHS = 10;
 
 /**
- * Ciudades con más eventos de una provincia (al menos un 15 %, como mucho tres). Une las
- * variantes del nombre y descarta las que son otra provincia (errores de datos, como un
- * evento de Madrid con provincia Cáceres).
+ * Ciudades con más eventos de una provincia o comunidad (al menos un 15 %, como mucho tres).
+ * Une las variantes del nombre y descarta las que se llaman como una provincia de fuera
+ * (errores de datos, como un evento de Madrid con provincia Cáceres).
+ * @param {object[]} events
+ * @param {string|string[]} provinceSlugs provincia o provincias de la página
  */
-export function topCities(events, provinceSlug) {
+export function topCities(events, provinceSlugs) {
+    const allowed = new Set([provinceSlugs].flat());
     const groups = new Map();
     for (const event of events) {
         const slug = slugify(event.city);
@@ -184,17 +210,18 @@ export function topCities(events, provinceSlug) {
         .map((group) => ({ name: [...group.names.entries()].sort((a, b) => b[1] - a[1])[0][0], n: group.n }))
         .filter((city) => {
             const other = provinceOf({ province: city.name });
-            return city.n / events.length >= MIN_CITY_SHARE && !(other && other.slug !== provinceSlug);
+            return city.n / events.length >= MIN_CITY_SHARE && !(other && !allowed.has(other.slug));
         })
         .sort((a, b) => b.n - a.n)
         .slice(0, 3);
 }
 
 /**
- * Historial de una provincia con todo el catálogo: total y primer año, eventos de los
- * últimos cinco años, meses y ciudades con más actividad y eventos que se repiten.
+ * Historial de una provincia o comunidad con todo el catálogo: total y primer año, eventos
+ * de los últimos cinco años, meses y ciudades con más actividad y eventos que se repiten.
+ * @param {string|string[]} provinceSlugs provincia o provincias de la página
  */
-export function hubHistory(events, today, provinceSlug) {
+export function hubHistory(events, today, provinceSlugs) {
     const unique = dedupe(events);
     if (!unique.length) return null;
     const year = Number(today.slice(0, 4));
@@ -215,9 +242,24 @@ export function hubHistory(events, today, provinceSlug) {
         firstYear: Math.min(...byYear.keys()),
         perYear,
         topMonths,
-        cities: topCities(unique, provinceSlug),
+        cities: topCities(unique, provinceSlugs),
         recurring: recurringEvents(unique, today)
     };
+}
+
+/**
+ * Descripción para buscadores de una página sin eventos próximos: con las ciudades y la frase
+ * final si caben en 160 caracteres; si no, se quita primero la frase y luego las ciudades.
+ */
+function historyDescription(hub, history, where) {
+    const lead = `Eventos de cómic en ${hub.name}: ${history.total} desde ${history.firstYear}`;
+    const tail = ' Los que se repiten cada año y los más recientes.';
+    const options = [
+        `${lead}${where ? `, ${where}` : ''}.${tail}`,
+        `${lead}${where ? `, ${where}` : ''}.`,
+        `${lead}.${tail}`
+    ];
+    return options.find((text) => text.length <= MAX_DESCRIPTION) || `${lead}.`;
 }
 
 /** "la mayoría en Santander" / "sobre todo en Vigo y Pontevedra" (o '' si no hay datos). */
@@ -229,19 +271,25 @@ function citiesPhrase(history) {
 }
 
 /**
- * Agrupa el catálogo en páginas de provincia y de tipo.
- * Solo hay página para las provincias y tipos con algún evento.
+ * Agrupa el catálogo en páginas de provincia, de comunidad y de tipo.
+ * Solo hay página para las que tienen algún evento.
  * @param {object[]} events catálogo (fechas ya normalizadas)
  * @param {string} today "YYYY-MM-DD" en Madrid
  */
 export function buildHubs(events, today) {
     const byProvince = new Map();
+    const byCommunity = new Map();
     const byType = new Map();
     for (const event of events) {
         const province = provinceOf(event);
         if (province) {
             if (!byProvince.has(province)) byProvince.set(province, []);
             byProvince.get(province).push(event);
+        }
+        const community = communityOf(event);
+        if (community) {
+            if (!byCommunity.has(community)) byCommunity.set(community, []);
+            byCommunity.get(community).push(event);
         }
         const type = typeOf(event);
         if (type) {
@@ -256,24 +304,35 @@ export function buildHubs(events, today) {
             kind: 'province', ...province, ...hubData(byProvince.get(province), today),
             history: hubHistory(byProvince.get(province), today, province.slug)
         }));
+    const communities = COMMUNITIES
+        .filter((community) => byCommunity.has(community))
+        .map((community) => ({
+            kind: 'community', ...community, ...hubData(byCommunity.get(community), today),
+            history: hubHistory(byCommunity.get(community), today, community.members.map((member) => member.slug))
+        }));
     const types = EVENT_TYPES
         .filter((type) => byType.has(type))
         .map((type) => ({ kind: 'type', ...type, ...hubData(byType.get(type), today) }));
 
     const provinceHub = new Map(provinces.map((hub) => [hub.slug, hub]));
+    const communityHub = new Map(communities.map((hub) => [hub.slug, hub]));
     const typeHub = new Map(types.map((hub) => [hub.slug, hub]));
 
     return {
         provinces,
+        communities,
         types,
-        /** Página de provincia y de tipo de un evento (para enlazarlas desde su página). */
+        /** Páginas de provincia, comunidad y tipo de un evento (para enlazarlas desde su página). */
         hubsOf(event) {
             const province = provinceOf(event);
+            const community = communityOf(event);
             const type = typeOf(event);
             const p = province && provinceHub.get(province.slug);
+            const c = community && communityHub.get(community.slug);
             const t = type && typeHub.get(type.slug);
             return {
                 province: p ? { name: p.name, path: p.path } : null,
+                community: c ? { name: c.name, path: c.path } : null,
                 type: t ? { name: t.label, heading: t.heading, path: t.path } : null
             };
         }
@@ -349,7 +408,7 @@ const withUpdated = (text) => (text.length + 1 + UPDATED.length <= MAX_DESCRIPTI
  */
 export function hubIntro(hub, today) {
     const n = hub.upcoming.length;
-    if (hub.kind === 'province') {
+    if (hub.kind === 'province' || hub.kind === 'community') {
         if (n > 0) {
             const breakdown = typeBreakdown(hub.upcoming);
             const lead = `En la agenda hay ${count(n, 'evento', 'eventos')} de cómic en ${hub.name}${breakdown ? `: ${breakdown}` : ''}.`;
@@ -365,7 +424,7 @@ export function hubIntro(hub, today) {
             const below = [history.recurring.length ? 'los que se repiten' : '', hub.recent.length ? 'los más recientes' : ''].filter(Boolean);
             return {
                 html: escapeHTML(`Ahora mismo no hay eventos de cómic anunciados en ${hub.name}, pero nuestro calendario recoge ${count(history.total, 'evento', 'eventos')} desde ${history.firstYear}${where ? `, ${where}` : ''}.${months}${below.length ? ` Abajo tienes ${joinList(below)}.` : ''}`),
-                text: withUpdated(`Eventos de cómic en ${hub.name}: ${history.total} desde ${history.firstYear}${where ? `, ${where}` : ''}. Los que se repiten cada año y los más recientes.`)
+                text: withUpdated(historyDescription(hub, history, where))
             };
         }
         const recent = hub.recent.length
@@ -627,9 +686,10 @@ ${withLead ? `            <p class="hub-history-lead">${escapeHTML(lead)}</p>
  * @param {object} hub de buildHubs().provinces
  * @param {{ today: string, provinces: object[] }} context todas las provincias (para enlazar las vecinas)
  */
-export function renderProvincePage(hub, { today, provinces }) {
+export function renderProvincePage(hub, { today, provinces, communities = [] }) {
     const intro = hubIntro(hub, today);
-    const trail = [HOME, PROVINCES_INDEX, { name: hub.name, path: hub.path }];
+    const community = communities.find((other) => other.name === hub.community);
+    const trail = [HOME, PROVINCES_INDEX, ...(community ? [{ name: community.name, path: community.path }] : []), { name: hub.name, path: hub.path }];
     const heading = `Eventos de cómic en ${hub.name}`;
 
     const siblings = provinces
@@ -643,7 +703,7 @@ export function renderProvincePage(hub, { today, provinces }) {
             <h2 class="hub-section-title" id="mas">Más agenda</h2>${siblings.length ? `
             <h3 class="hub-more-title">Otras provincias de ${escapeHTML(hub.community)}</h3>${chipsHTML(siblings, `Provincias de ${hub.community}`)}` : ''}${types.length ? `
             <h3 class="hub-more-title">Estos tipos de evento en toda España</h3>${chipsHTML(types, 'Tipos de evento')}` : ''}
-            <p class="hub-more-links"><a href="/provincias/">Todas las provincias</a> · <a href="/tipos/">Todos los tipos de evento</a> · <a href="/">Agenda de esta semana</a></p>
+            <p class="hub-more-links">${community ? `<a href="${community.path}">Toda la agenda de ${escapeHTML(community.name)}</a> · ` : ''}<a href="/provincias/">Todas las provincias</a> · <a href="/tipos/">Todos los tipos de evento</a> · <a href="/">Agenda de esta semana</a></p>
         </section>`;
 
     return renderListingPage({
@@ -658,6 +718,50 @@ export function renderProvincePage(hub, { today, provinces }) {
         intro: intro.html,
         body: eventSections(hub, today, {
             showProvince: false,
+            upcomingTitle: `Próximos eventos en ${hub.name}`,
+            recentTitle: `Eventos recientes en ${hub.name}`,
+            middle: historyHTML(hub)
+        }) + more
+    });
+}
+
+/**
+ * Página de una comunidad autónoma con varias provincias: sus provincias, sus próximos
+ * eventos (con la provincia de cada uno), su historial y los recientes.
+ * @param {object} hub de buildHubs().communities
+ * @param {{ today: string, provinces: object[], communities: object[] }} context
+ */
+export function renderCommunityPage(hub, { today, provinces, communities = [] }) {
+    const intro = hubIntro(hub, today);
+    const trail = [HOME, PROVINCES_INDEX, { name: hub.name, path: hub.path }];
+    const pages = new Map(provinces.map((province) => [province.slug, province]));
+    const members = hub.members.filter((member) => pages.has(member.slug)).map((member) => pages.get(member.slug));
+
+    const memberSection = `
+        <section class="hub-section" aria-labelledby="provincias">
+            <h2 class="hub-section-title" id="provincias">Provincias de ${escapeHTML(hub.name)}</h2>${chipsHTML(members.map((member) => ({ href: member.path, text: member.name, n: member.upcoming.length })), `Provincias de ${hub.name}`)}
+        </section>`;
+    const others = communities.filter((other) => other !== hub)
+        .map((other) => ({ href: other.path, text: other.name, n: other.upcoming.length }));
+    const more = `
+        <section class="hub-section hub-more" aria-labelledby="mas">
+            <h2 class="hub-section-title" id="mas">Más agenda</h2>${others.length ? `
+            <h3 class="hub-more-title">Otras comunidades</h3>${chipsHTML(others, 'Comunidades autónomas')}` : ''}
+            <p class="hub-more-links"><a href="/provincias/">Todas las provincias</a> · <a href="/tipos/">Todos los tipos de evento</a> · <a href="/">Agenda de esta semana</a></p>
+        </section>`;
+
+    return renderListingPage({
+        path: hub.path,
+        title: `Eventos de cómic en ${hub.name}: agenda ${yearsLabel(hub, today)} | ComicPlan`,
+        description: truncate(intro.text, MAX_DESCRIPTION),
+        indexable: hub.indexable,
+        trail,
+        events: hub.upcoming.length ? hub.upcoming : hub.recent.slice(0, MAX_RECENT),
+        heading: `Eventos de cómic en ${hub.name}`,
+        caption: `Agenda · ${count(hub.members.length, 'provincia', 'provincias')}`,
+        intro: intro.html,
+        body: memberSection + eventSections(hub, today, {
+            showProvince: true,
             upcomingTitle: `Próximos eventos en ${hub.name}`,
             recentTitle: `Eventos recientes en ${hub.name}`,
             middle: historyHTML(hub)
@@ -712,7 +816,8 @@ export function renderTypePage(hub, { today, provinces, types }) {
 }
 
 /** Índice de provincias, agrupadas por comunidad autónoma. */
-export function renderProvincesIndex({ provinces }) {
+export function renderProvincesIndex({ provinces, communities: communityHubs = [] }) {
+    const communityPage = new Map(communityHubs.map((hub) => [hub.name, hub]));
     const communities = new Map();
     for (const hub of [...provinces].sort((a, b) => a.name.localeCompare(b.name, 'es'))) {
         if (!communities.has(hub.community)) communities.set(hub.community, []);
@@ -725,7 +830,9 @@ export function renderProvincesIndex({ provinces }) {
         .sort((a, b) => a[0].localeCompare(b[0], 'es'))
         .map(([community, hubs]) => `
             <section class="hub-community">
-                <h2 class="hub-community-title">${escapeHTML(community)}</h2>${chipsHTML(hubs.map((hub) => ({ href: hub.path, text: hub.name, n: hub.upcoming.length })), `Provincias de ${community}`)}
+                <h2 class="hub-community-title">${communityPage.has(community)
+        ? `<a href="${communityPage.get(community).path}">${escapeHTML(community)}</a>`
+        : escapeHTML(community)}</h2>${chipsHTML(hubs.map((hub) => ({ href: hub.path, text: hub.name, n: hub.upcoming.length })), `Provincias de ${community}`)}
             </section>`).join('');
 
     // Último año: total y provincias con más actividad
@@ -791,20 +898,25 @@ export const EXPLORE_PLACEHOLDER = '<section id="explore" class="explore" aria-l
  * Bloque "Explora la agenda" de la portada: provincias y tipos con próximos eventos.
  * @returns {string} index.html con el bloque relleno
  */
-export function prerenderExplore(html, { provinces, types }) {
+export function prerenderExplore(html, { provinces, types, communities = [] }) {
     if (!html.includes(EXPLORE_PLACEHOLDER)) throw new Error('index.html: no se encuentra el hueco de "Explora la agenda"');
     const byCount = (a, b) => b.upcoming.length - a.upcoming.length || a.name.localeCompare(b.name, 'es');
     const provinceChips = provinces.filter((hub) => hub.upcoming.length).sort(byCount)
         .map((hub) => ({ href: hub.path, text: hub.name, n: hub.upcoming.length }));
     const typeChips = types.filter((hub) => hub.upcoming.length)
         .map((hub) => ({ href: hub.path, text: hub.label, n: hub.upcoming.length }));
+    const communityChips = communities.filter((hub) => hub.upcoming.length).sort(byCount)
+        .map((hub) => ({ href: hub.path, text: hub.name, n: hub.upcoming.length }));
 
     const section = `<section id="explore" class="explore" aria-labelledby="explore-title">
         <div class="container">
             <h2 id="explore-title" class="explore-title">Explora la agenda</h2>
             <div class="explore-group">
                 <h3 class="explore-subtitle">Por provincia</h3>${chipsHTML([...provinceChips, { href: '/provincias/', text: 'Todas las provincias' }], 'Provincias')}
-            </div>
+            </div>${communityChips.length ? `
+            <div class="explore-group">
+                <h3 class="explore-subtitle">Por comunidad</h3>${chipsHTML(communityChips, 'Comunidades autónomas')}
+            </div>` : ''}
             <div class="explore-group">
                 <h3 class="explore-subtitle">Por tipo de evento</h3>${chipsHTML([...typeChips, { href: '/tipos/', text: 'Todos los tipos' }], 'Tipos de evento')}
             </div>
