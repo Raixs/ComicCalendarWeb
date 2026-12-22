@@ -143,19 +143,42 @@ export function siteHeader() {
     </header>`;
 }
 
-/** Pie, banner de cookies y script común (cookies, Analytics con consentimiento y compartir). */
+/** Pie, banner de cookies y script común (cookies, Analytics con consentimiento y compartir). Mismo pie que index.html. */
 export function siteFooter() {
-    return `    <footer class="bg-primary text-white text-center py-4 mt-5">
-        <div class="container">
-            <p class="mb-2">ComicPlan · Calendario de eventos de cómic en España</p>
-            <p class="mb-2">
-                <a href="https://www.instagram.com/comicplan" class="text-white" target="_blank" rel="noopener">Instagram</a> ·
-                <a href="https://github.com/Raixs/ComicCalendarWeb" class="text-white" target="_blank" rel="noopener">Colabora en GitHub</a>
-            </p>
-            <p class="mb-0">
-                <a href="/#politica-cookies" class="text-white">Política de cookies</a> ·
-                <button type="button" class="btn btn-link text-white p-0 align-baseline" data-cookie-settings>Configurar cookies</button>
-            </p>
+    return `    <footer class="site-footer bg-primary text-white mt-5">
+        <div class="container py-4">
+            <div class="site-footer-cols">
+                <div class="site-footer-about">
+                    <p class="site-footer-brand">ComicPlan</p>
+                    <p>Calendario de eventos de cómic en España: convenciones, ferias, presentaciones, firmas y exposiciones.</p>
+                </div>
+                <nav aria-labelledby="footer-agenda">
+                    <h2 class="site-footer-title" id="footer-agenda">Agenda</h2>
+                    <ul>
+                        <li><a href="/provincias/">Por provincia y comunidad</a></li>
+                        <li><a href="/tipos/">Por tipo de evento</a></li>
+                        <li><a href="/#graficas">Gráficas</a></li>
+                        <li><a href="https://blog.comicplan.com/" target="_blank" rel="noopener">Blog</a></li>
+                    </ul>
+                </nav>
+                <nav aria-labelledby="footer-follow">
+                    <h2 class="site-footer-title" id="footer-follow">Síguenos</h2>
+                    <ul>
+                        <li><a href="/#bot-telegram">Bot de Telegram</a></li>
+                        <li><a href="https://x.com/ComicPlan" target="_blank" rel="noopener">X</a></li>
+                        <li><a href="https://www.instagram.com/comicplan" target="_blank" rel="noopener">Instagram</a></li>
+                    </ul>
+                </nav>
+                <nav aria-labelledby="footer-comicplan">
+                    <h2 class="site-footer-title" id="footer-comicplan">ComicPlan</h2>
+                    <ul>
+                        <li><a href="/#contacto">Contacto</a></li>
+                        <li><a href="https://github.com/Raixs/ComicCalendarWeb" target="_blank" rel="noopener">Colabora en GitHub</a></li>
+                        <li><a href="/#politica-cookies">Política de cookies</a></li>
+                        <li><button type="button" class="site-footer-button" data-cookie-settings>Configurar cookies</button></li>
+                    </ul>
+                </nav>
+            </div>
         </div>
     </footer>
 

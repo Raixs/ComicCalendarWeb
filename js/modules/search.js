@@ -25,16 +25,16 @@ export class SearchManager {
         const province = document.getElementById('province')?.value || '';
 
         // Campos específicos de búsqueda avanzada
-        const community = document.getElementById('adv-community')?.value.trim() || '';
+        const community = document.getElementById('adv-community')?.value || '';
         const city = document.getElementById('adv-city')?.value.trim() || '';
-        const type = document.getElementById('adv-type')?.value.trim() || '';
+        const type = document.getElementById('adv-type')?.value || '';
 
         const startDate = document.getElementById('start-date')?.value || '';
         const endDate = document.getElementById('end-date')?.value || '';
-        const year = document.getElementById('year')?.value.trim() || '';
         const includePast = document.getElementById('include-past')?.checked || false;
 
-        const dateRange = DateUtils.constructDateQuery(year, month, startDate, endDate);
+        // Mes sin año: la próxima vez que llegue ese mes
+        const dateRange = DateUtils.constructDateQuery('', month, startDate, endDate);
         let startDateQuery = dateRange.startDateQuery;
         const endDateQuery = dateRange.endDateQuery;
 
@@ -353,25 +353,32 @@ export class SearchEventHandlers {
 export class ProvinceManager {
 
     /**
-     * Poblar datalist de comunidades para búsqueda avanzada
+     * Comunidades para el desplegable de la búsqueda avanzada: por orden alfabético y
+     * "Nacional" (eventos de toda España) al final.
      */
-    static populateCommunityDatalist() {
-        const communityList = document.getElementById('community-list');
+    static communityOptions() {
+        const communities = [...new Set(provincesData.map((province) => province.community))];
+        return communities
+            .filter((community) => community !== 'Nacional')
+            .sort((a, b) => a.localeCompare(b, 'es'))
+            .concat(communities.includes('Nacional') ? ['Nacional'] : []);
+    }
 
-        if (communityList) {
-            // Limpiar opciones existentes
-            communityList.innerHTML = '';
-
-            // Obtener comunidades únicas
-            const uniqueCommunities = [...new Set(provincesData.map(province => province.community))];
-
-            // Añadir comunidades
-            uniqueCommunities.forEach(community => {
-                const option = document.createElement('option');
-                option.value = community;
-                communityList.appendChild(option);
-            });
+    /**
+     * Rellenar el desplegable de comunidades de la búsqueda avanzada
+     */
+    static populateCommunitySelect() {
+        const select = document.getElementById('adv-community');
+        if (!select) return;
+        while (select.children.length > 1) {
+            select.removeChild(select.lastChild);
         }
+        this.communityOptions().forEach((community) => {
+            const option = document.createElement('option');
+            option.value = community;
+            option.textContent = community;
+            select.appendChild(option);
+        });
     }
 
     /**
@@ -396,27 +403,20 @@ export class ProvinceManager {
     }
 
     /**
-     * Poblar selects de provincias en modales
+     * Poblar el select de provincias de un modal (subir o editar evento) al cargarlo
      */
-    static populateProvinceSelects() {
-        const selectIds = ['upload-province', 'edit-province'];
-
-        selectIds.forEach(selectId => {
-            const select = document.getElementById(selectId);
-            if (select) {
-                // Limpiar opciones existentes (mantener la primera que suele ser placeholder)
-                while (select.children.length > 1) {
-                    select.removeChild(select.lastChild);
-                }
-
-                // Añadir provincias
-                provincesData.forEach(province => {
-                    const option = document.createElement('option');
-                    option.value = province.name;
-                    option.textContent = province.name;
-                    select.appendChild(option);
-                });
-            }
+    static populateProvinceSelect(selectId) {
+        const select = document.getElementById(selectId);
+        if (!select) return;
+        // Limpiar opciones existentes (mantener la primera, que es el texto de ayuda)
+        while (select.children.length > 1) {
+            select.removeChild(select.lastChild);
+        }
+        provincesData.forEach(province => {
+            const option = document.createElement('option');
+            option.value = province.name;
+            option.textContent = province.name;
+            select.appendChild(option);
         });
     }
 
@@ -446,15 +446,10 @@ export class ProvinceManager {
         // Poblar select de búsqueda básica
         this.populateBasicSearchSelect();
 
-        // Poblar datalist de comunidades para búsqueda avanzada
-        this.populateCommunityDatalist();
+        // Desplegable de comunidades de la búsqueda avanzada
+        this.populateCommunitySelect();
 
-        // Poblar selects de modales
-        this.populateProvinceSelects();
-
-        // Configurar auto-actualización de comunidades en modales
-        this.setupCommunityAutoUpdate('upload-province', 'upload-community');
-        this.setupCommunityAutoUpdate('edit-province', 'edit-community');
+        // Las provincias de los modales de subir y editar se rellenan al cargarlos (app.js)
 
         APP_STATE.modules.provinceManager = true;
     }

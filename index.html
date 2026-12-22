@@ -64,6 +64,7 @@
                 "email": "contacto@comicplan.com",
                 "sameAs": [
                     "https://www.instagram.com/comicplan",
+                    "https://x.com/ComicPlan",
                     "https://blog.comicplan.com/",
                     "https://t.me/eventoscomic_bot"
                 ]
@@ -92,64 +93,6 @@
 </head>
 
 <body>
-    <!-- Modal de Consentimiento de Cookies -->
-    <div class="modal fade" id="cookieconsent3" tabindex="-1" aria-labelledby="cookieconsentLabel3" aria-hidden="true"
-        data-mdb-backdrop="static" data-mdb-keyboard="false">
-        <div class="modal-dialog">
-            <div class="modal-content d-block text-start">
-                <div class="modal-header d-block ">
-                    <h5 class="modal-title" id="cookieconsentLabel3">Cookies y Privacidad</h5>
-                    <p>
-                        Este sitio web utiliza cookies para garantizar que obtenga la mejor experiencia en nuestro sitio
-                        web.
-                    </p>
-                    <p><a href="#" data-bs-toggle="modal" data-bs-target="#cookieModal"> Política de Cookies</a></p>
-                </div>
-                <div class="modal-body">
-                    <!-- Necessary checkbox -->
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" value="" id="necessary" checked />
-                        <label class="form-check-label" for="necessary">
-                            <strong>Necesarias</strong><br />
-                            <small class="text-muted">
-                                Estas cookies son esenciales para el funcionamiento del sitio web y no se pueden
-                                desactivar.
-                            </small>
-                        </label>
-                    </div>
-                    <!-- Analytical checkbox -->
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" value="" id="analytical" />
-                        <label class="form-check-label" for="analytical">
-                            <strong>Analíticas</strong><br />
-                            <small class="text-muted">
-                                Estas cookies nos ayudan a entender cómo interactúas con el sitio web para mejorarlo.
-                            </small>
-                        </label>
-                    </div>
-                    <!-- Marketing checkbox -->
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" value="" id="marketing" />
-                        <label class="form-check-label" for="marketing">
-                            <strong>Marketing</strong><br />
-                            <small class="text-muted">
-                                Estas cookies se utilizan para mostrarte anuncios relevantes en otros sitios web.
-                            </small>
-                        </label>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-primary btn-accept-necessary">
-                        Aceptar solo necesarias
-                    </button>
-                    <button type="button" class="btn btn-primary btn-accept-all">
-                        Aceptar todas
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
         <div class="container-fluid">
@@ -159,20 +102,20 @@
                     style="height: 40px; margin-top: -10px; margin-bottom: -10px;">
             </a>
 
-            <!-- Iconos Sociales - SIEMPRE VISIBLES -->
+            <!-- Redes (siempre visibles) -->
             <div class="navbar-social d-flex align-items-center gap-2 order-lg-3">
-                <a href="https://github.com/malambra/comicCalendar" target="_blank" class="text-white">
-                    <i class="fab fa-github fa-lg"></i>
+                <a href="https://x.com/ComicPlan" target="_blank" rel="noopener" class="text-white" aria-label="ComicPlan en X" title="X">
+                    <svg class="x-logo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                 </a>
-                <a href="https://www.instagram.com/comicplan" target="_blank" class="text-white">
-                    <i class="fab fa-instagram fa-lg"></i>
+                <a href="https://www.instagram.com/comicplan" target="_blank" rel="noopener" class="text-white" aria-label="ComicPlan en Instagram" title="Instagram">
+                    <i class="fab fa-instagram fa-lg" aria-hidden="true"></i>
                 </a>
             </div>
 
             <!-- Botón Hamburguesa -->
             <button class="navbar-toggler order-lg-2" type="button" data-bs-toggle="collapse"
                 data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false"
-                aria-label="Toggle navigation">
+                aria-label="Abrir el menú">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
@@ -183,38 +126,33 @@
                         <a class="nav-link active" aria-current="page" href="#" id="nav-home">Inicio</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="https://blog.comicplan.com/" target="_blank">
-                            <i class="fas fa-blog"></i> Blog
+                        <a class="nav-link" href="https://blog.comicplan.com/" target="_blank" rel="noopener">
+                            <i class="fas fa-blog" aria-hidden="true"></i> Blog
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#telegramBotModal">
-                            <i class="fab fa-telegram"></i> Bot Telegram
+                        <a class="nav-link" href="#" data-modal="telegramBotModal">
+                            <i class="fab fa-telegram" aria-hidden="true"></i> Bot Telegram
                         </a>
                     </li>
                     <li class="nav-item d-none d-lg-block">
-                        <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#graficasModal">
-                            <i class="fas fa-chart-line"></i> Gráficas
+                        <a class="nav-link" href="#" data-modal="graficasModal">
+                            <i class="fas fa-chart-line" aria-hidden="true"></i> Gráficas
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#contactModal">
-                            <i class="fas fa-envelope"></i> Contacto
-                        </a>
-                    </li>
-                    <li class="nav-item" id="login-item">
-                        <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#loginModal">
-                            <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+                        <a class="nav-link" href="#" data-modal="contactModal">
+                            <i class="fas fa-envelope" aria-hidden="true"></i> Contacto
                         </a>
                     </li>
                     <li class="nav-item d-none" id="logout-item">
                         <a class="nav-link" href="#" id="logout-link">
-                            <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                            <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Cerrar sesión
                         </a>
                     </li>
                     <li class="nav-item d-none" id="upload-item">
-                        <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#uploadEventModal">
-                            <i class="fas fa-plus"></i> Subir Evento
+                        <button class="btn btn-light" data-modal="uploadEventModal">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Subir evento
                         </button>
                     </li>
                 </ul>
@@ -301,38 +239,43 @@
                         <!-- Búsqueda Avanzada -->
                         <div class="tab-pane fade" id="advanced" role="tabpanel" aria-labelledby="advanced-tab">
                             <form id="search-form-advanced" class="row g-3 mt-3">
-                                <div class="col-md-4">
-                                    <label for="start-date" class="form-label"><i class="fas fa-calendar-plus"></i>
-                                        Fecha de inicio</label>
+                                <div class="col-md-6">
+                                    <label for="start-date" class="form-label"><i class="fas fa-calendar-plus" aria-hidden="true"></i>
+                                        Desde</label>
                                     <input type="date" class="form-control" id="start-date">
                                 </div>
-                                <div class="col-md-4">
-                                    <label for="end-date" class="form-label"><i class="fas fa-calendar-minus"></i> Fecha
-                                        de fin</label>
+                                <div class="col-md-6">
+                                    <label for="end-date" class="form-label"><i class="fas fa-calendar-minus" aria-hidden="true"></i>
+                                        Hasta</label>
                                     <input type="date" class="form-control" id="end-date">
                                 </div>
                                 <div class="col-md-4">
-                                    <label for="year" class="form-label"><i class="fas fa-calendar-day"></i> Año</label>
-                                    <input type="text" class="form-control" id="year" placeholder="Ej: 2024, 2025">
+                                    <label for="adv-type" class="form-label"><i class="fas fa-tags" aria-hidden="true"></i> Tipo</label>
+                                    <!-- Valores tal como los guarda la API -->
+                                    <select class="form-select" id="adv-type">
+                                        <option value="">Cualquier tipo</option>
+                                        <option value="Convención">Convenciones</option>
+                                        <option value="Feria">Ferias</option>
+                                        <option value="Presentación">Presentaciones</option>
+                                        <option value="Firma">Firmas</option>
+                                        <option value="Exposición">Exposiciones</option>
+                                        <option value="Taller">Talleres</option>
+                                        <option value="Club de lectura">Clubes de lectura</option>
+                                        <option value="Otros">Otros</option>
+                                    </select>
                                 </div>
                                 <div class="col-md-4">
-                                    <label for="adv-community" class="form-label"><i class="fas fa-map"></i> Comunidad
-                                        Autónoma</label>
-                                    <input type="text" class="form-control" id="adv-community" list="community-list"
-                                        placeholder="Ej: Madrid, Cataluña, Andalucía">
-                                    <datalist id="community-list">
-                                        <!-- Se rellenan dinámicamente desde provincias.js -->
-                                    </datalist>
+                                    <label for="adv-community" class="form-label"><i class="fas fa-map" aria-hidden="true"></i> Comunidad
+                                        autónoma</label>
+                                    <select class="form-select" id="adv-community">
+                                        <option value="">Cualquier comunidad</option>
+                                        <!-- Se rellenan desde js/modules/provinces-data.js -->
+                                    </select>
                                 </div>
                                 <div class="col-md-4">
-                                    <label for="adv-city" class="form-label"><i class="fas fa-city"></i> Ciudad</label>
+                                    <label for="adv-city" class="form-label"><i class="fas fa-city" aria-hidden="true"></i> Ciudad</label>
                                     <input type="text" class="form-control" id="adv-city"
                                         placeholder="Ej: Madrid, Barcelona, Valencia">
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="adv-type" class="form-label"><i class="fas fa-tags"></i> Tipo</label>
-                                    <input type="text" class="form-control" id="adv-type"
-                                        placeholder="Ej: Convención, Feria, Firma, Taller">
                                 </div>
                                 <div class="col-12">
                                     <div class="form-check">
@@ -417,16 +360,56 @@
     <!-- Explora por provincia y por tipo: lo rellena el generador (scripts/lib/hub-pages.mjs) -->
     <section id="explore" class="explore" aria-labelledby="explore-title" hidden></section>
 
-    <!-- Footer -->
-    <footer class="bg-primary text-white text-center py-4 mt-5">
-        <div class="container">
-            <p>Última actualización: <span id="last-updated">Cargando...</span></p>
-            <p>Nos encontramos en desarrollo <br>Colabora con nosotros en <a
-                    href="https://github.com/Raixs/ComicCalendarWeb" target="_blank" class="text-white"><i
-                        class="fab fa-github"></i> GitHub</a></p>
-            <p><a href="#" data-bs-toggle="modal" data-bs-target="#cookieModal"> Política de Cookies</a></p>
+    <!-- Pie (el de las páginas generadas está en scripts/lib/event-page.mjs: siteFooter) -->
+    <footer class="site-footer bg-primary text-white mt-5">
+        <div class="container py-4">
+            <div class="site-footer-cols">
+                <div class="site-footer-about">
+                    <p class="site-footer-brand">ComicPlan</p>
+                    <p>Calendario de eventos de cómic en España: convenciones, ferias, presentaciones, firmas y exposiciones.</p>
+                </div>
+                <nav aria-labelledby="footer-agenda">
+                    <h2 class="site-footer-title" id="footer-agenda">Agenda</h2>
+                    <ul>
+                        <li><a href="/provincias/">Por provincia y comunidad</a></li>
+                        <li><a href="/tipos/">Por tipo de evento</a></li>
+                        <li><a href="#" data-modal="graficasModal">Gráficas</a></li>
+                        <li><a href="https://blog.comicplan.com/" target="_blank" rel="noopener">Blog</a></li>
+                    </ul>
+                </nav>
+                <nav aria-labelledby="footer-follow">
+                    <h2 class="site-footer-title" id="footer-follow">Síguenos</h2>
+                    <ul>
+                        <li><a href="#" data-modal="telegramBotModal">Bot de Telegram</a></li>
+                        <li><a href="https://x.com/ComicPlan" target="_blank" rel="noopener">X</a></li>
+                        <li><a href="https://www.instagram.com/comicplan" target="_blank" rel="noopener">Instagram</a></li>
+                    </ul>
+                </nav>
+                <nav aria-labelledby="footer-comicplan">
+                    <h2 class="site-footer-title" id="footer-comicplan">ComicPlan</h2>
+                    <ul>
+                        <li><a href="#" data-modal="contactModal">Contacto</a></li>
+                        <li><a href="https://github.com/Raixs/ComicCalendarWeb" target="_blank" rel="noopener">Colabora en GitHub</a></li>
+                        <li><a href="#" data-modal="cookieModal">Política de cookies</a></li>
+                        <li><button type="button" class="site-footer-button" data-cookie-settings>Configurar cookies</button></li>
+                        <li id="login-item"><a href="#" data-modal="loginModal">Acceso de colaboradores</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <p class="site-footer-updated">Última actualización: <span id="last-updated">Cargando...</span></p>
         </div>
     </footer>
+
+    <!-- Aviso de cookies (js/modules/cookie-banner.js) -->
+    <div class="cookie-banner shadow-lg" id="cookie-banner" role="region" aria-label="Aviso de cookies" hidden>
+        <div class="container d-flex flex-column flex-md-row align-items-md-center gap-3 py-3">
+            <p class="mb-0 flex-grow-1">Usamos cookies analíticas (Google Analytics) para saber cómo se usa la web, solo si las aceptas. <a href="#" data-modal="cookieModal">Política de cookies</a></p>
+            <div class="d-flex gap-2 flex-shrink-0">
+                <button type="button" class="btn btn-outline-light btn-sm" data-cookie-consent="necessary">Aceptar solo necesarias</button>
+                <button type="button" class="btn btn-light btn-sm" data-cookie-consent="all">Aceptar todas</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Contenedor para modales cargados dinámicamente -->
     <div id="modal-container"></div>
