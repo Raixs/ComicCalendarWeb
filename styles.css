@@ -697,14 +697,6 @@ footer a:hover {
     color: #fff;
 }
 
-/* Logo de X en el menú (Font Awesome 6.4.0 aún no lo trae) */
-.x-logo {
-    width: 1.15em;
-    height: 1.15em;
-    fill: currentColor;
-    vertical-align: -0.2em;
-}
-
 /* Pie común (portada y páginas generadas): columnas de enlaces */
 .site-footer-cols {
     display: grid;
