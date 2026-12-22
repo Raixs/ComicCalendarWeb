@@ -3,6 +3,7 @@
 import { DateUtils } from '../../js/modules/utils.js';
 import { escapeHTML, sanitizeHTML, htmlToText } from '../../js/modules/sanitize.js';
 import { eventPath } from '../../js/modules/slug.js';
+import { cleanTitle } from './editions.mjs';
 import {
     eventTiming, googleCalendarUrl, icsContent, mapsUrl, isoDate, truncate
 } from '../../js/modules/calendar-links.js';
@@ -234,14 +235,47 @@ function relatedList(related, title, moreLink = null) {
         </section>`;
 }
 
+const MAX_OTHER_DATES = 8;
+
+/** «Otras fechas de este evento» (ediciones de otros años), de la más reciente a la más antigua. */
+function otherDatesList(others, today) {
+    if (!others.length) return '';
+    const shown = [...others].reverse().slice(0, MAX_OTHER_DATES);
+    const items = shown.map((other) => {
+        const timing = eventTiming(other);
+        const upcoming = timing.endDay >= today;
+        const status = eventStatus(other.summary).label;
+        return `
+                <li class="list-group-item">
+                    <a href="${eventPath(other)}" class="fw-bold">${escapeHTML(timing.dateText)}</a>
+                    <div class="small text-muted">${escapeHTML([cleanTitle(other.summary), other.city, upcoming ? 'Próximamente' : '', status || ''].filter(Boolean).join(' · '))}</div>
+                </li>`;
+    }).join('');
+    const rest = others.length - shown.length;
+    return `
+        <section class="mt-5" aria-labelledby="other-dates-title">
+            <h2 id="other-dates-title" class="h4">Otras fechas de este evento</h2>
+            <ul class="list-group list-group-flush related-events">${items}
+            </ul>${rest > 0 ? `
+            <p class="small text-muted mt-2 mb-0">Y ${rest === 1 ? 'una fecha anterior más' : `${rest} fechas anteriores más`}.</p>` : ''}
+        </section>`;
+}
+
+/** Aviso de evento pasado; si ya hay otra fecha del mismo evento, enlaza a ella. */
+function pastNotice(next) {
+    if (!next) return '<p class="past-notice">Este evento ya se ha celebrado. <a href="/">Mira los próximos eventos</a>.</p>';
+    return `<p class="past-notice">Este evento ya se ha celebrado. <strong>Ya hay nueva fecha:</strong> <a href="${eventPath(next)}">${escapeHTML(cleanTitle(next.summary))}, ${escapeHTML(eventTiming(next).dateText)}</a>.</p>`;
+}
+
 /**
  * @param {object} event Evento de la API (fechas ya normalizadas)
  * @param {{ today: string, related?: object[], relatedTitle?: string, DOMParserImpl?: typeof DOMParser,
  *   hubs?: { province: {name: string, path: string}|null, type: {name: string, heading: string, path: string}|null } }} options
  *   hubs: páginas de su provincia y de su tipo (scripts/lib/hub-pages.mjs), para enlazarlas
  *   image: imagen propia para compartir ({ path, alt }, de scripts/lib/event-image.mjs); sin ella, la genérica
+ *   editions: otras fechas del mismo evento ({ others, next }, de scripts/lib/editions.mjs)
  */
-export function renderEventPage(event, { today, related = [], relatedTitle = '', DOMParserImpl, hubs = {}, image = null } = {}) {
+export function renderEventPage(event, { today, related = [], relatedTitle = '', DOMParserImpl, hubs = {}, image = null, editions = null } = {}) {
     const provinceHub = hubs.province || null;
     const typeHub = hubs.type || null;
     const imageUrl = image ? `${SITE_URL}${image.path}` : OG_IMAGE;
@@ -327,7 +361,7 @@ ${siteHeader()}
                     ${past ? '<span class="badge text-bg-light border">Evento pasado</span>' : ''}
                 </div>
                 <h1 class="h2 fw-bold">${escapeHTML(event.summary)}</h1>
-                ${past ? '<p class="past-notice">Este evento ya se ha celebrado. <a href="/">Mira los próximos eventos</a>.</p>' : ''}
+                ${past ? pastNotice(editions?.next) : ''}
 
                 <dl class="row event-facts mt-3 mb-0">
                     <dt class="col-sm-3">Fecha</dt>
@@ -358,6 +392,7 @@ ${siteHeader()}
                 ${updated ? `<p class="small text-muted mt-4 mb-0">Última actualización: ${escapeHTML(updated)}</p>` : ''}
             </div>
         </article>
+        ${otherDatesList(editions?.others || [], today)}
         ${relatedList(related, relatedTitle, provinceHub
         ? { path: provinceHub.path, text: `Todos los eventos de cómic en ${provinceHub.name}` }
         : null)}

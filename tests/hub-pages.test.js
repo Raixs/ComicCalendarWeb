@@ -114,7 +114,7 @@ describe('textos', () => {
 
     it('provincia sin próximos', () => {
         assert.equal(hubIntro(girona, TODAY).html,
-            'Ahora mismo no hay eventos de cómic anunciados en Girona. En el último año ha habido 2 eventos; abajo tienes los más recientes.');
+            'Ahora mismo no hay eventos de cómic anunciados en Girona, pero nuestro calendario recoge 2 eventos desde 2026, la mayoría en Girona. Abajo tienes los más recientes.');
     });
 
     it('tipo: descripción, recuento y provincias', () => {
