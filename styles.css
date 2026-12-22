@@ -1723,6 +1723,23 @@ header.site-header.bg-primary {
     letter-spacing: 0.04em;
 }
 
+.hub-community-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Las comunidades con página propia llevan una flecha: se ve que son enlaces */
+.hub-community-title a::after {
+    content: " ›";
+    color: var(--magenta-700);
+}
+
+.hub-community-title a:hover,
+.hub-community-title a:focus-visible {
+    color: var(--magenta-700);
+    text-decoration: underline;
+}
+
 /* Índice de tipos: una ficha por tipo con su color */
 .hub-types {
     display: grid;
