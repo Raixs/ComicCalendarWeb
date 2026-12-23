@@ -22,11 +22,12 @@ import { DOMParser } from 'linkedom';
 
 import { DateUtils } from '../js/modules/utils.js';
 import { eventPath } from '../js/modules/slug.js';
-import { eventCardHTML } from '../js/modules/event-card.js';
+import { eventCardHTML } from '../js/modules/components/event-card.js';
 import { SITE_URL, renderEventPage, renderNotFoundPage, isIndexable, eventTiming } from './lib/event-page.mjs';
 import { createAssetVersioner } from './lib/asset-version.mjs';
 import { createEventImageRenderer, hasEventImage } from './lib/event-image.mjs';
 import { buildEditionIndex, nextEdition } from './lib/editions.mjs';
+import { applyHomeLayout } from './lib/home-layout.mjs';
 import { prerenderAgenda } from './lib/home-agenda.mjs';
 import {
     buildHubs, prerenderExplore, renderProvincePage, renderCommunityPage, renderTypePage, renderProvincesIndex, renderTypesIndex,
@@ -45,10 +46,6 @@ const STATIC_ENTRIES = ['index.html', 'styles.css', 'robots.txt', 'CNAME', 'js',
 const PRERENDERED_CARDS = 21;
 const RELATED_COUNT = 6;
 const WRITE_BATCH = 200;
-
-function todayInMadrid() {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
-}
 
 async function exists(file) {
     try {
@@ -131,7 +128,7 @@ function buildSitemap(entries) {
 
 async function main() {
     const started = Date.now();
-    const today = todayInMadrid();
+    const today = DateUtils.todayInMadrid();
 
     const { events: raw, etag } = await loadEvents();
     let events = raw.filter(isValidEvent).map((event) => DateUtils.normalizeEventDates(event));
@@ -164,7 +161,8 @@ async function main() {
         .map((event) => `<div class="col">${eventCardHTML(event, { DOMParserImpl: DOMParser })}</div>`)
         .join('\n');
     const eventsContainer = '<div id="events" class="row row-cols-1 row-cols-md-3 g-4"></div>';
-    let indexHTML = await readFile(indexFile, 'utf8');
+    // Los huecos de las piezas comunes (cabecera, pie…) se rellenan lo primero.
+    let indexHTML = applyHomeLayout(await readFile(indexFile, 'utf8'));
     if (!indexHTML.includes(eventsContainer)) throw new Error('index.html: no se encuentra el contenedor #events');
     indexHTML = indexHTML
         .replace('</head>', '    <meta name="comicplan:event-pages" content="1">\n</head>')

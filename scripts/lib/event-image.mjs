@@ -16,9 +16,9 @@ import satori from 'satori';
 import { Resvg } from '@resvg/resvg-js';
 import { DateUtils } from '../../js/modules/utils.js';
 import { eventPath, slugify } from '../../js/modules/slug.js';
-import { typeInk } from '../../js/modules/event-card.js';
+import { typeInk } from '../../js/modules/components/pieces.js';
 import { eventTiming } from '../../js/modules/calendar-links.js';
-import { eventStatus } from './event-page.mjs';
+import { eventStatus } from '../../js/modules/event-status.js';
 import { provinceOf } from './hub-pages.mjs';
 import { cleanTitle } from './editions.mjs';
 

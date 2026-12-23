@@ -6,7 +6,7 @@ import { agendaViews, agendaEvents, agendaParts, madridNow } from '../../js/modu
 // Elementos vacíos de index.html que se rellenan (deben existir tal cual)
 const PLACEHOLDERS = {
     section: '<section id="week-agenda" class="agenda" aria-labelledby="agenda-title" hidden>',
-    range: '<h2 id="agenda-title" class="agenda-range"></h2>',
+    range: '<h2 id="agenda-title" class="headline agenda-range"></h2>',
     tabs: '<div class="agenda-tabs" role="group" aria-label="Periodo"></div>',
     filters: '<div class="agenda-filters" role="group" aria-label="Filtrar por provincia"></div>',
     daybar: '<div class="agenda-daybar" role="group" aria-label="Ir a un día"></div>',

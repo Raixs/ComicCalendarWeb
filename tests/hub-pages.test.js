@@ -134,7 +134,7 @@ describe('renderProvincePage', () => {
         assert.match(html, /<title>Eventos de cómic en Madrid: agenda 2026–2027 \| ComicPlan<\/title>/);
         assert.match(html, /<link rel="canonical" href="https:\/\/comicplan\.com\/provincias\/madrid\/">/);
         assert.doesNotMatch(html, /noindex/);
-        assert.match(html, /<h1 class="hub-heading">Eventos de cómic en Madrid<\/h1>/);
+        assert.match(html, /<h1 class="headline headline-page">Eventos de cómic en Madrid<\/h1>/);
 
         const graph = ldJSON(html)['@graph'];
         const page = graph.find((node) => node['@type'] === 'CollectionPage');
@@ -147,10 +147,10 @@ describe('renderProvincePage', () => {
     });
 
     it('agrupa por mes; lo que está en curso va en el mes de hoy', () => {
-        assert.match(html, /<h3 class="hub-month-title" id="mes-2026-12">Diciembre 2026<\/h3>/);
-        assert.match(html, /<h3 class="hub-month-title" id="mes-2027-01">Enero 2027<\/h3>/);
+        assert.match(html, /<h3 class="month-title" id="mes-2026-12">Diciembre 2026<\/h3>/);
+        assert.match(html, /<h3 class="month-title" id="mes-2027-01">Enero 2027<\/h3>/);
         assert.match(html, /En curso · Convención · 18 al 21 de diciembre de 2026 · Madrid/);
-        assert.match(html, /<span class="hub-date-month">ene 27<\/span>/);
+        assert.match(html, /<span class="date-block-month">ene 27<\/span>/);
         assert.match(html, /Eventos recientes en Madrid/);
         assert.doesNotMatch(html, /Hace dos años/);
     });
@@ -172,7 +172,7 @@ describe('renderProvincePage', () => {
         const barcelona = hubs.provinces.find((hub) => hub.slug === 'barcelona');
         const page = renderProvincePage(barcelona, { today: TODAY, ...hubs });
         assert.match(page, /Otras provincias de Cataluña/);
-        assert.match(page, /<a class="hub-chip is-quiet" href="\/provincias\/girona\/">Girona<\/a>/);
+        assert.match(page, /<a class="chip is-quiet" href="\/provincias\/girona\/">Girona<\/a>/);
     });
 
     it('escapa los textos de la API', () => {
@@ -191,7 +191,7 @@ describe('renderTypePage e índices', () => {
     it('página de tipo con filtro por provincia', () => {
         const html = renderTypePage(convenciones, { today: TODAY, ...hubs });
         assert.match(html, /<title>Convenciones de cómic en España: agenda 2026–2027 \| ComicPlan<\/title>/);
-        assert.match(html, /<a class="hub-chip" href="\/provincias\/barcelona\/">Barcelona <span class="hub-chip-count">1<\/span><\/a>/);
+        assert.match(html, /<a class="chip" href="\/provincias\/barcelona\/">Barcelona <span class="chip-count">1<\/span><\/a>/);
         assert.match(html, /Próximas convenciones/);
         // Muestra también la provincia (la lista es de toda España)
         assert.match(html, /Convención · 2 al 5 de abril de 2027 · Barcelona/);
@@ -214,9 +214,9 @@ describe('portada y páginas de evento', () => {
     it('rellena "Explora la agenda" en la portada', () => {
         const html = prerenderExplore(indexHTML, hubs);
         assert.doesNotMatch(html, /id="explore"[^>]*hidden/);
-        assert.match(html, /<a class="hub-chip" href="\/provincias\/madrid\/">Madrid <span class="hub-chip-count">3<\/span><\/a>/);
-        assert.match(html, /<a class="hub-chip" href="\/provincias\/">Todas las provincias<\/a>/);
-        assert.match(html, /<a class="hub-chip" href="\/tipos\/convenciones\/">Convenciones <span class="hub-chip-count">2<\/span><\/a>/);
+        assert.match(html, /<a class="chip" href="\/provincias\/madrid\/">Madrid <span class="chip-count">3<\/span><\/a>/);
+        assert.match(html, /<a class="chip" href="\/provincias\/">Todas las provincias<\/a>/);
+        assert.match(html, /<a class="chip" href="\/tipos\/convenciones\/">Convenciones <span class="chip-count">2<\/span><\/a>/);
         // Las provincias sin próximos no salen en la portada
         assert.doesNotMatch(html, /\/provincias\/girona\//);
         assert.throws(() => prerenderExplore('<html></html>', hubs), /Explora la agenda/);
@@ -225,8 +225,8 @@ describe('portada y páginas de evento', () => {
     it('la página de evento enlaza su provincia y su tipo', () => {
         const html = renderEventPage(events[0], { today: TODAY, DOMParserImpl: DOMParser, hubs: hubs.hubsOf(events[0]), related: [events[1]], relatedTitle: 'Próximos eventos en Madrid' });
         assert.match(html, /<li class="breadcrumb-item"><a href="\/provincias\/madrid\/">Madrid<\/a><\/li>/);
-        assert.match(html, /<a class="badge text-bg-secondary text-decoration-none" href="\/tipos\/presentaciones\/"/);
-        assert.match(html, /<a href="\/provincias\/madrid\/" class="fw-bold">Todos los eventos de cómic en Madrid<\/a>/);
+        assert.match(html, /<p class="caption-box"><a href="\/tipos\/presentaciones\/" title="Presentaciones de cómic">Presentación<\/a><\/p>/);
+        assert.match(html, /<a href="\/provincias\/madrid\/">Todos los eventos de cómic en Madrid<\/a>/);
         const crumbs = ldJSON(html)['@graph'].find((node) => node['@type'] === 'BreadcrumbList').itemListElement;
         assert.deepEqual(crumbs.map((item) => item.position + ' ' + item.name), ['1 Inicio', '2 Madrid', '3 Paco Roca en Madrid']);
     });

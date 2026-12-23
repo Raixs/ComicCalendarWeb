@@ -1,5 +1,5 @@
 // Módulo de gestión de UI y alertas
-import { CONFIG } from '../config.js';
+import { CONFIG, HOME_META } from '../config.js';
 import { DOMUtils, DateUtils, URLUtils } from './utils.js';
 import { logger } from './logger.js';
 
@@ -112,9 +112,8 @@ export class MetaManager {
     }
 
     static resetMeta() {
-        document.title = 'Calendario de eventos de cómic en España | ComicPlan';
-        this.updateMetaTag('name', 'description',
-            'Calendario actualizado de ferias, convenciones, firmas y exposiciones de cómic en España. Busca eventos por provincia, mes o tipo y añádelos a tu calendario.');
+        document.title = HOME_META.title;
+        this.updateMetaTag('name', 'description', HOME_META.description);
     }
 }
 

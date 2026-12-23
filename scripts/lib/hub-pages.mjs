@@ -12,10 +12,13 @@
 import { DateUtils } from '../../js/modules/utils.js';
 import { escapeHTML } from '../../js/modules/sanitize.js';
 import { eventPath, slugify } from '../../js/modules/slug.js';
-import { typeInk } from '../../js/modules/event-card.js';
 import { provincesData } from '../../js/modules/provinces-data.js';
 import { truncate } from '../../js/modules/calendar-links.js';
-import { SITE_URL, OG_IMAGE, OG_IMAGE_ALT, eventTiming, isIndexable, headAssets, siteHeader, siteFooter } from './event-page.mjs';
+import { SITE_URL, documentHTML, pageMeta, structuredDataHTML } from '../../js/modules/components/layout.js';
+import {
+    breadcrumbHTML, chipsHTML, countHTML, eventListHTML, eventRowHTML, pageHeaderHTML, sectionTitleHTML, typeInk
+} from '../../js/modules/components/pieces.js';
+import { eventTiming, isIndexable } from './event-page.mjs';
 import { recurringEvents } from './editions.mjs';
 
 export const MIN_RECENT_EVENTS = 3;
@@ -455,41 +458,6 @@ export function hubIntro(hub, today) {
 /* Marcado                                                             */
 /* ------------------------------------------------------------------ */
 
-const DAYS_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
-/** Una fila de la lista: bloque de fecha, título enlazado y tipo · hora · lugar. */
-export function hubItemHTML(event, { today, showProvince = false } = {}) {
-    const timing = eventTiming(event);
-    const start = timing.start;
-    const multiDay = startDay(event) !== endDay(event);
-    const ongoing = startDay(event) < today && endDay(event) >= today;
-    const weekday = DAYS_SHORT[new Date(Date.UTC(start.year, start.month, start.day)).getUTCDay()];
-    const year = start.year !== Number(today.slice(0, 4)) ? ` ${String(start.year).slice(2)}` : '';
-    const place = [event.city, showProvince && event.province && event.province !== event.city ? event.province : '']
-        .filter(Boolean).join(', ');
-    const when = multiDay ? timing.dateText : timing.timeText;
-    const meta = [
-        ongoing ? 'En curso' : '',
-        event.type || 'Evento',
-        when,
-        place
-    ].filter(Boolean).map(escapeHTML).join(' · ');
-
-    return `
-                <li class="hub-item ink-${typeInk(event.type)}">
-                    <span class="hub-date" aria-hidden="true">
-                        <span class="hub-date-weekday">${weekday}</span>
-                        <span class="hub-date-day">${start.day}</span>
-                        <span class="hub-date-month">${MONTHS_SHORT[start.month]}${year}</span>
-                    </span>
-                    <span class="hub-body">
-                        <a class="hub-title" href="${eventPath(event)}">${escapeHTML(event.summary)}</a>
-                        <span class="hub-meta"><span class="visually-hidden">${escapeHTML(timing.dateText)} · </span>${meta}</span>
-                    </span>
-                </li>`;
-}
-
 /** Próximos eventos agrupados por mes (los que están en curso, en el mes de hoy). */
 function upcomingHTML(hub, today, showProvince) {
     const months = new Map();
@@ -503,31 +471,10 @@ function upcomingHTML(hub, today, showProvince) {
         const p = DateUtils.parseDateTime(`${key}-01`);
         return `
             <section class="hub-month" aria-labelledby="mes-${key}">
-                <h3 class="hub-month-title" id="mes-${key}">${capitalize(DateUtils.MONTH_NAMES[p.month])} ${p.year}</h3>
-                <ol class="hub-list">${events.map((event) => hubItemHTML(event, { today, showProvince })).join('')}
-                </ol>
+                <h3 class="month-title" id="mes-${key}">${capitalize(DateUtils.MONTH_NAMES[p.month])} ${p.year}</h3>
+                ${eventListHTML(events.map((event) => eventRowHTML(event, { today, showProvince })))}
             </section>`;
     }).join('');
-}
-
-function chipsHTML(items, label) {
-    if (!items.length) return '';
-    return `
-                <ul class="hub-chips" aria-label="${escapeHTML(label)}">${items.map(({ href, text, n }) => `
-                    <li><a class="hub-chip${n === 0 ? ' is-quiet' : ''}" href="${href}">${escapeHTML(text)}${n ? ` <span class="hub-chip-count">${n}</span>` : ''}</a></li>`).join('')}
-                </ul>`;
-}
-
-function breadcrumbHTML(trail) {
-    return `
-        <nav aria-label="Ruta de navegación">
-            <ol class="breadcrumb">${trail.map(({ name, path }, i) => (i === trail.length - 1
-        ? `
-                <li class="breadcrumb-item active" aria-current="page">${escapeHTML(name)}</li>`
-        : `
-                <li class="breadcrumb-item"><a href="${path}">${escapeHTML(name)}</a></li>`)).join('')}
-            </ol>
-        </nav>`;
 }
 
 /** JSON-LD: CollectionPage con la lista de eventos y la ruta de navegación. */
@@ -557,66 +504,21 @@ function structuredData({ url, name, description, trail, events }) {
             '@type': 'ListItem', position: i + 1, name: itemName, item: `${SITE_URL}${path}`
         }))
     }];
-    // "<" escapado para que el JSON no pueda cerrar la etiqueta <script>
-    return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2).replace(/</g, '\\u003c');
+    return structuredDataHTML(graph);
 }
 
-/** Documento completo de una página de listado. */
-function renderListingPage({ path, title, description, indexable, trail, events, heading, caption, intro, body }) {
+/** Documento completo de una página de listado. `section`: apartado del menú ("provincias" o "tipos"). */
+function renderListingPage({ path, section, title, description, indexable, trail, events, heading, caption, intro, body }) {
     const url = `${SITE_URL}${path}`;
-    return `<!DOCTYPE html>
-<html lang="es">
+    return documentHTML({
+        head: `${pageMeta({ title, description, path, indexable })}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${escapeHTML(title)}</title>
-    <meta name="description" content="${escapeHTML(description)}">
-    <link rel="canonical" href="${url}">
-    ${indexable ? '' : '<meta name="robots" content="noindex, follow">'}
-
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="ComicPlan">
-    <meta property="og:locale" content="es_ES">
-    <meta property="og:url" content="${url}">
-    <meta property="og:title" content="${escapeHTML(title)}">
-    <meta property="og:description" content="${escapeHTML(description)}">
-    <meta property="og:image" content="${OG_IMAGE}">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="${OG_IMAGE_ALT}">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="${escapeHTML(title)}">
-    <meta name="twitter:description" content="${escapeHTML(description)}">
-    <meta name="twitter:image" content="${OG_IMAGE}">
-    <meta name="twitter:image:alt" content="${OG_IMAGE_ALT}">
-
-    <script type="application/ld+json">
-${structuredData({ url, name: heading, description, trail, events })}
-    </script>
-
-${headAssets({ display: true })}
-</head>
-
-<body class="event-page hub-page">
-${siteHeader()}
-
-    <main class="container py-4">${breadcrumbHTML(trail)}
-
-        <header class="hub-header">
-            <p class="hub-caption">${escapeHTML(caption)}</p>
-            <h1 class="hub-heading">${escapeHTML(heading)}</h1>
-            <p class="hub-intro">${intro}</p>
-        </header>
-${body}
-    </main>
-
-${siteFooter()}
-</body>
-
-</html>
-`;
+${structuredData({ url, name: heading, description, trail, events })}`,
+        current: section,
+        main: `${breadcrumbHTML(trail)}
+${pageHeaderHTML({ caption, heading, intro })}
+${body}`
+    });
 }
 
 const HOME = { name: 'Inicio', path: '/' };
@@ -625,14 +527,13 @@ const TYPES_INDEX = { name: 'Tipos de evento', path: '/tipos/' };
 
 function eventSections(hub, today, { showProvince, upcomingTitle, recentTitle, middle = '' }) {
     const upcoming = hub.upcoming.length ? `
-        <section class="hub-section" aria-labelledby="proximos">
-            <h2 class="hub-section-title" id="proximos">${escapeHTML(upcomingTitle)}</h2>${upcomingHTML(hub, today, showProvince)}
+        <section class="page-section" aria-labelledby="proximos">
+            ${sectionTitleHTML(upcomingTitle, 'proximos')}${upcomingHTML(hub, today, showProvince)}
         </section>` : '';
     const recent = hub.recent.length ? `
-        <section class="hub-section" aria-labelledby="recientes">
-            <h2 class="hub-section-title" id="recientes">${escapeHTML(recentTitle)}</h2>
-            <ol class="hub-list hub-list-past">${hub.recent.slice(0, MAX_RECENT).map((event) => hubItemHTML(event, { today, showProvince })).join('')}
-            </ol>
+        <section class="page-section" aria-labelledby="recientes">
+            ${sectionTitleHTML(recentTitle, 'recientes')}
+            ${eventListHTML(hub.recent.slice(0, MAX_RECENT).map((event) => eventRowHTML(event, { today, showProvince })))}
         </section>` : '';
     return upcoming + middle + recent;
 }
@@ -664,18 +565,18 @@ function historyHTML(hub) {
         const next = item.next ? ` · próxima: ${eventTiming(item.next).dateText}` : '';
         return `
                 <li>
-                    <a class="hub-title" href="${eventPath(item.link)}">${escapeHTML(item.title)}</a>
-                    <span class="hub-meta">${escapeHTML(`${times} · ${span}${next}`)}</span>
+                    <a class="event-row-title" href="${eventPath(item.link)}">${escapeHTML(item.title)}</a>
+                    <span class="event-row-meta">${escapeHTML(`${times} · ${span}${next}`)}</span>
                 </li>`;
     }).join('');
     return `
-        <section class="hub-section" aria-labelledby="historial">
-            <h2 class="hub-section-title" id="historial">Historial en ${escapeHTML(hub.name)}</h2>
-${withLead ? `            <p class="hub-history-lead">${escapeHTML(lead)}</p>
-` : ''}            <h3 class="hub-more-title">Eventos por año</h3>
+        <section class="page-section" aria-labelledby="historial">
+            ${sectionTitleHTML(`Historial en ${hub.name}`, 'historial')}
+${withLead ? `            <p class="page-lead">${escapeHTML(lead)}</p>
+` : ''}            <h3 class="section-subtitle">Eventos por año</h3>
             <ol class="hub-years">${years}
             </ol>${recurring ? `
-            <h3 class="hub-more-title">Eventos que se repiten</h3>
+            <h3 class="section-subtitle">Eventos que se repiten</h3>
             <ul class="hub-recurring">${recurring}
             </ul>` : ''}
         </section>`;
@@ -699,15 +600,16 @@ export function renderProvincePage(hub, { today, provinces, communities = [] }) 
         .map((type) => ({ href: type.path, text: type.label }));
 
     const more = `
-        <section class="hub-section hub-more" aria-labelledby="mas">
-            <h2 class="hub-section-title" id="mas">Más agenda</h2>${siblings.length ? `
-            <h3 class="hub-more-title">Otras provincias de ${escapeHTML(hub.community)}</h3>${chipsHTML(siblings, `Provincias de ${hub.community}`)}` : ''}${types.length ? `
-            <h3 class="hub-more-title">Estos tipos de evento en toda España</h3>${chipsHTML(types, 'Tipos de evento')}` : ''}
-            <p class="hub-more-links">${community ? `<a href="${community.path}">Toda la agenda de ${escapeHTML(community.name)}</a> · ` : ''}<a href="/provincias/">Todas las provincias</a> · <a href="/tipos/">Todos los tipos de evento</a> · <a href="/">Agenda de esta semana</a></p>
+        <section class="page-section" aria-labelledby="mas">
+            ${sectionTitleHTML('Más agenda', 'mas')}${siblings.length ? `
+            <h3 class="section-subtitle">Otras provincias de ${escapeHTML(hub.community)}</h3>${chipsHTML(siblings, `Provincias de ${hub.community}`)}` : ''}${types.length ? `
+            <h3 class="section-subtitle">Estos tipos de evento en toda España</h3>${chipsHTML(types, 'Tipos de evento')}` : ''}
+            <p class="more-links">${community ? `<a href="${community.path}">Toda la agenda de ${escapeHTML(community.name)}</a> · ` : ''}<a href="/provincias/">Todas las provincias</a> · <a href="/tipos/">Todos los tipos de evento</a> · <a href="/">Agenda de esta semana</a></p>
         </section>`;
 
     return renderListingPage({
         path: hub.path,
+        section: 'provincias',
         title: `Eventos de cómic en ${hub.name}: agenda ${yearsLabel(hub, today)} | ComicPlan`,
         description: truncate(intro.text, MAX_DESCRIPTION),
         indexable: hub.indexable,
@@ -738,20 +640,21 @@ export function renderCommunityPage(hub, { today, provinces, communities = [] })
     const members = hub.members.filter((member) => pages.has(member.slug)).map((member) => pages.get(member.slug));
 
     const memberSection = `
-        <section class="hub-section" aria-labelledby="provincias">
-            <h2 class="hub-section-title" id="provincias">Provincias de ${escapeHTML(hub.name)}</h2>${chipsHTML(members.map((member) => ({ href: member.path, text: member.name, n: member.upcoming.length })), `Provincias de ${hub.name}`)}
+        <section class="page-section" aria-labelledby="provincias">
+            ${sectionTitleHTML(`Provincias de ${hub.name}`, 'provincias')}${chipsHTML(members.map((member) => ({ href: member.path, text: member.name, n: member.upcoming.length })), `Provincias de ${hub.name}`)}
         </section>`;
     const others = communities.filter((other) => other !== hub)
         .map((other) => ({ href: other.path, text: other.name, n: other.upcoming.length }));
     const more = `
-        <section class="hub-section hub-more" aria-labelledby="mas">
-            <h2 class="hub-section-title" id="mas">Más agenda</h2>${others.length ? `
-            <h3 class="hub-more-title">Otras comunidades</h3>${chipsHTML(others, 'Comunidades autónomas')}` : ''}
-            <p class="hub-more-links"><a href="/provincias/">Todas las provincias</a> · <a href="/tipos/">Todos los tipos de evento</a> · <a href="/">Agenda de esta semana</a></p>
+        <section class="page-section" aria-labelledby="mas">
+            ${sectionTitleHTML('Más agenda', 'mas')}${others.length ? `
+            <h3 class="section-subtitle">Otras comunidades</h3>${chipsHTML(others, 'Comunidades autónomas')}` : ''}
+            <p class="more-links"><a href="/provincias/">Todas las provincias</a> · <a href="/tipos/">Todos los tipos de evento</a> · <a href="/">Agenda de esta semana</a></p>
         </section>`;
 
     return renderListingPage({
         path: hub.path,
+        section: 'provincias',
         title: `Eventos de cómic en ${hub.name}: agenda ${yearsLabel(hub, today)} | ComicPlan`,
         description: truncate(intro.text, MAX_DESCRIPTION),
         indexable: hub.indexable,
@@ -787,18 +690,19 @@ export function renderTypePage(hub, { today, provinces, types }) {
         .map((other) => ({ href: other.path, text: other.label, n: other.upcoming.length }));
 
     const filters = byProvince.length ? `
-        <section class="hub-section" aria-labelledby="por-provincia">
-            <h2 class="hub-section-title" id="por-provincia">Por provincia</h2>${chipsHTML(byProvince, 'Provincias')}
+        <section class="page-section" aria-labelledby="por-provincia">
+            ${sectionTitleHTML('Por provincia', 'por-provincia')}${chipsHTML(byProvince, 'Provincias')}
         </section>` : '';
     const more = `
-        <section class="hub-section hub-more" aria-labelledby="mas">
-            <h2 class="hub-section-title" id="mas">Más agenda</h2>
-            <h3 class="hub-more-title">Otros tipos de evento</h3>${chipsHTML(otherTypes, 'Tipos de evento')}
-            <p class="hub-more-links"><a href="/tipos/">Todos los tipos de evento</a> · <a href="/provincias/">Todas las provincias</a> · <a href="/">Agenda de esta semana</a></p>
+        <section class="page-section" aria-labelledby="mas">
+            ${sectionTitleHTML('Más agenda', 'mas')}
+            <h3 class="section-subtitle">Otros tipos de evento</h3>${chipsHTML(otherTypes, 'Tipos de evento')}
+            <p class="more-links"><a href="/tipos/">Todos los tipos de evento</a> · <a href="/provincias/">Todas las provincias</a> · <a href="/">Agenda de esta semana</a></p>
         </section>`;
 
     return renderListingPage({
         path: hub.path,
+        section: 'tipos',
         title: `${hub.heading} en España: agenda ${yearsLabel(hub, today)} | ComicPlan`,
         description: truncate(intro.text, MAX_DESCRIPTION),
         indexable: hub.indexable,
@@ -840,11 +744,12 @@ export function renderProvincesIndex({ provinces, communities: communityHubs = [
     const busiest = [...provinces].filter((hub) => hub.recent.length)
         .sort((a, b) => b.recent.length - a.recent.length || a.name.localeCompare(b.name, 'es')).slice(0, 5);
     const summary = lastYear ? `
-        <p class="hub-history-lead">En el último año se han celebrado ${count(lastYear, 'evento', 'eventos')} de cómic en ${count(provinces.filter((hub) => hub.recent.length).length, 'provincia', 'provincias')}. Las que más actividad han tenido: ${joinList(busiest.map((hub) => `<a href="${hub.path}">${escapeHTML(hub.name)}</a> (${hub.recent.length})`))}.</p>` : '';
+        <p class="page-lead">En el último año se han celebrado ${count(lastYear, 'evento', 'eventos')} de cómic en ${count(provinces.filter((hub) => hub.recent.length).length, 'provincia', 'provincias')}. Las que más actividad han tenido: ${joinList(busiest.map((hub) => `<a href="${hub.path}">${escapeHTML(hub.name)}</a> (${hub.recent.length})`))}.</p>` : '';
 
     const description = 'Eventos de cómic por provincia: convenciones, presentaciones, firmas, exposiciones y talleres en toda España, con fechas y direcciones.';
     return renderListingPage({
         path: PROVINCES_INDEX.path,
+        section: 'provincias',
         title: 'Eventos de cómic por provincia | ComicPlan',
         description,
         indexable: true,
@@ -858,7 +763,7 @@ export function renderProvincesIndex({ provinces, communities: communityHubs = [
         body: `${summary}
         <div class="hub-communities">${groups}
         </div>
-        <p class="hub-more-links mt-4"><a href="/tipos/">Ver por tipo de evento</a> · <a href="/">Agenda de esta semana</a></p>`
+        <p class="more-links mt-4"><a href="/tipos/">Ver por tipo de evento</a> · <a href="/">Agenda de esta semana</a></p>`
     });
 }
 
@@ -866,12 +771,13 @@ export function renderProvincesIndex({ provinces, communities: communityHubs = [
 export function renderTypesIndex({ types }) {
     const items = types.map((hub) => `
             <li class="hub-type ink-${typeInk(hub.names[0])}">
-                <h2 class="hub-type-title"><a href="${hub.path}">${escapeHTML(hub.heading)}</a>${hub.upcoming.length ? ` <span class="hub-chip-count">${hub.upcoming.length}</span>` : ''}</h2>
+                <h2 class="hub-type-title"><a href="${hub.path}">${escapeHTML(hub.heading)}</a>${hub.upcoming.length ? ` ${countHTML(hub.upcoming.length)}` : ''}</h2>
                 <p class="hub-type-about">${escapeHTML(hub.about)}</p>
             </li>`).join('');
     const description = 'Tipos de eventos de cómic en España: convenciones, ferias, presentaciones, firmas, exposiciones, talleres y clubes de lectura.';
     return renderListingPage({
         path: TYPES_INDEX.path,
+        section: 'tipos',
         title: 'Tipos de eventos de cómic | ComicPlan',
         description,
         indexable: true,
@@ -883,7 +789,7 @@ export function renderTypesIndex({ types }) {
         body: `
         <ul class="hub-types">${items}
         </ul>
-        <p class="hub-more-links mt-4"><a href="/provincias/">Ver por provincia</a> · <a href="/">Agenda de esta semana</a></p>`
+        <p class="more-links mt-4"><a href="/provincias/">Ver por provincia</a> · <a href="/">Agenda de esta semana</a></p>`
     });
 }
 
@@ -910,15 +816,15 @@ export function prerenderExplore(html, { provinces, types, communities = [] }) {
 
     const section = `<section id="explore" class="explore" aria-labelledby="explore-title">
         <div class="container">
-            <h2 id="explore-title" class="explore-title">Explora la agenda</h2>
+            ${sectionTitleHTML('Explora la agenda', 'explore-title')}
             <div class="explore-group">
-                <h3 class="explore-subtitle">Por provincia</h3>${chipsHTML([...provinceChips, { href: '/provincias/', text: 'Todas las provincias' }], 'Provincias')}
+                <h3 class="section-subtitle">Por provincia</h3>${chipsHTML([...provinceChips, { href: '/provincias/', text: 'Todas las provincias' }], 'Provincias')}
             </div>${communityChips.length ? `
             <div class="explore-group">
-                <h3 class="explore-subtitle">Por comunidad</h3>${chipsHTML(communityChips, 'Comunidades autónomas')}
+                <h3 class="section-subtitle">Por comunidad</h3>${chipsHTML(communityChips, 'Comunidades autónomas')}
             </div>` : ''}
             <div class="explore-group">
-                <h3 class="explore-subtitle">Por tipo de evento</h3>${chipsHTML([...typeChips, { href: '/tipos/', text: 'Todos los tipos' }], 'Tipos de evento')}
+                <h3 class="section-subtitle">Por tipo de evento</h3>${chipsHTML([...typeChips, { href: '/tipos/', text: 'Todos los tipos' }], 'Tipos de evento')}
             </div>
         </div>
     </section>`;

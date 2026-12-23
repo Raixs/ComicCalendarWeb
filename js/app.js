@@ -5,6 +5,7 @@ import { EventsManager, EventsRenderer } from './modules/events.js';
 import { SearchEventHandlers, FilterUtils, ProvinceManager } from './modules/search.js';
 import { ModalEventHandlers, GraphsManager, ModalManager } from './modules/modals.js';
 import { setupCookieBanner } from './modules/cookie-banner.js';
+import { setupSiteMenu } from './modules/site-menu.js';
 import { AlertManager, ShareUtils } from './modules/ui.js';
 import { URLUtils } from './modules/utils.js';
 import { logger } from './modules/logger.js';
@@ -27,6 +28,8 @@ class ComicCalendarApp {
 
         try {
             logger.debug('Inicializando Comic Calendar App...');
+
+            setupSiteMenu();
 
             // En la web generada, los enlaces antiguos ?id=N llevan a la página del evento
             if (await this.redirectLegacyEventURL()) return;
@@ -122,18 +125,6 @@ class ComicCalendarApp {
      * Configurar listeners de navegación
      */
     setupNavigationListeners() {
-        // Logo y enlace de inicio
-        const reloadElements = ['navbar-logo', 'nav-home'];
-        reloadElements.forEach(id => {
-            const element = document.getElementById(id);
-            if (element) {
-                element.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    window.location.reload();
-                });
-            }
-        });
-
         // Enlace de logout
         const logoutLink = document.getElementById('logout-link');
         if (logoutLink) {
@@ -145,20 +136,11 @@ class ComicCalendarApp {
     }
 
     /**
-     * Manejar ID de evento en la URL
-     */
-    /**
      * Abre el modal correspondiente a la almohadilla de la URL (#contacto, #graficas,
      * #bot-telegram, #politica-cookies). Las páginas de evento enlazan así a la portada.
      */
     openModalFromHash() {
-        const modals = {
-            '#contacto': CONFIG.MODAL_IDS.CONTACT,
-            '#graficas': CONFIG.MODAL_IDS.GRAPHS,
-            '#bot-telegram': CONFIG.MODAL_IDS.TELEGRAM_BOT,
-            '#politica-cookies': CONFIG.MODAL_IDS.COOKIES_POLICY
-        };
-        const modalId = modals[window.location.hash];
+        const modalId = CONFIG.MODAL_HASHES[window.location.hash];
         if (!modalId) return;
         history.replaceState(history.state, '', `${window.location.pathname}${window.location.search}`);
         ModalManager.show(modalId);
@@ -186,6 +168,7 @@ class ComicCalendarApp {
         }
     }
 
+    /** Manejar ID de evento en la URL */
     async handleURLEventId() {
         const eventId = URLUtils.getQueryParam('id');
         if (eventId) {

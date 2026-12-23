@@ -106,13 +106,13 @@ describe('historial de una provincia', () => {
 
     it('la página lleva el historial con barras por año y los que se repiten', () => {
         const html = renderProvincePage(zaragoza, { today: TODAY, ...hubs });
-        assert.match(html, /<h2 class="hub-section-title" id="historial">Historial en Zaragoza<\/h2>/);
+        assert.match(html, /<h2 class="section-title" id="historial">Historial en Zaragoza<\/h2>/);
         assert.match(html, /<span class="hub-year-label">2025<\/span>/);
         assert.match(html, /<span style="width: 100%"><\/span>/);
         assert.match(html, /<span class="hub-year-n">6 eventos<\/span>/);
-        assert.match(html, /Salón del Cómic de Zaragoza<\/a>\s*<span class="hub-meta">4 ediciones · 2022–2025<\/span>/);
+        assert.match(html, /Salón del Cómic de Zaragoza<\/a>\s*<span class="event-row-meta">4 ediciones · 2022–2025<\/span>/);
         // El resumen ya va en la entrada: no se repite en la sección
-        assert.doesNotMatch(html, /<p class="hub-history-lead">/);
+        assert.doesNotMatch(html, /<p class="page-lead">/);
     });
 
     it('el índice de provincias resume el último año', () => {
@@ -138,11 +138,11 @@ describe('página de evento', () => {
 
     it('otras fechas, de la más reciente a la más antigua', () => {
         const html = render(z2025);
-        assert.match(html, /<h2 id="other-dates-title" class="h4">Otras fechas de este evento<\/h2>/);
-        const dates = [...html.matchAll(/class="fw-bold">([^<]+)<\/a>\s*<div class="small text-muted">([^<]+)</g)].map((m) => `${m[1]} | ${m[2]}`);
+        assert.match(html, /<h2 class="section-title" id="other-dates-title">Otras fechas de este evento<\/h2>/);
+        const dates = [...html.matchAll(/class="event-row-title" href="[^"]+">([^<]+)<\/a>\s*<span class="event-row-meta"><span class="visually-hidden">([^<]+) · <\/span>([^<]+)</g)].map((m) => `${m[2]} | ${m[1]} | ${m[3]}`);
         assert.deepEqual(dates, [
-            '28 de diciembre de 2026 | Salón del Cómic de Zaragoza · Zaragoza · Próximamente',
-            '13 de diciembre de 2024 | Salón del Cómic de Zaragoza · Zaragoza'
+            '28 de diciembre de 2026 | Salón del Cómic de Zaragoza | Próximamente · Convención · Todo el día · Zaragoza',
+            '13 de diciembre de 2024 | Salón del Cómic de Zaragoza | Convención · Todo el día · Zaragoza'
         ]);
     });
 

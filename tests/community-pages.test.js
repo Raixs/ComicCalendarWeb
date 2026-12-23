@@ -70,16 +70,16 @@ describe('página de comunidad', () => {
         assert.match(html, /<title>Eventos de cómic en Castilla y León: agenda 2026–2027 \| ComicPlan<\/title>/);
         assert.match(html, /<link rel="canonical" href="https:\/\/comicplan\.com\/comunidades\/castilla-y-leon\/">/);
         assert.doesNotMatch(html, /noindex/);
-        assert.match(html, /<p class="hub-caption">Agenda · 9 provincias<\/p>/);
+        assert.match(html, /<p class="caption-box">Agenda · 9 provincias<\/p>/);
         const data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
         const crumbs = data['@graph'].find((node) => node['@type'] === 'BreadcrumbList').itemListElement;
         assert.deepEqual(crumbs.map((item) => item.name), ['Inicio', 'Provincias', 'Castilla y León']);
     });
 
     it('enlaza sus provincias y enseña la provincia de cada evento', () => {
-        assert.match(html, /<h2 class="hub-section-title" id="provincias">Provincias de Castilla y León<\/h2>/);
-        assert.match(html, /<a class="hub-chip" href="\/provincias\/leon\/">León <span class="hub-chip-count">1<\/span><\/a>/);
-        assert.match(html, /<a class="hub-chip is-quiet" href="\/provincias\/burgos\/">Burgos<\/a>/);
+        assert.match(html, /<h2 class="section-title" id="provincias">Provincias de Castilla y León<\/h2>/);
+        assert.match(html, /<a class="chip" href="\/provincias\/leon\/">León <span class="chip-count">1<\/span><\/a>/);
+        assert.match(html, /<a class="chip is-quiet" href="\/provincias\/burgos\/">Burgos<\/a>/);
         assert.match(html, /Presentación · 18:00 a 19:00 · León/);
         assert.match(html, /Historial en Castilla y León/);
         assert.doesNotMatch(html, /Paco Roca en Madrid/);
@@ -102,7 +102,7 @@ describe('página de comunidad', () => {
     it('índice de provincias y portada enlazan las comunidades', () => {
         assert.match(renderProvincesIndex(hubs), /<h2 class="hub-community-title"><a href="\/comunidades\/castilla-y-leon\/">Castilla y León<\/a><\/h2>/);
         const home = prerenderExplore(indexHTML, hubs);
-        assert.match(home, /<h3 class="explore-subtitle">Por comunidad<\/h3>/);
-        assert.match(home, /<a class="hub-chip" href="\/comunidades\/castilla-y-leon\/">Castilla y León <span class="hub-chip-count">2<\/span><\/a>/);
+        assert.match(home, /<h3 class="section-subtitle">Por comunidad<\/h3>/);
+        assert.match(home, /<a class="chip" href="\/comunidades\/castilla-y-leon\/">Castilla y León <span class="chip-count">2<\/span><\/a>/);
     });
 });

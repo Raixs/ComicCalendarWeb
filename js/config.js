@@ -1,5 +1,7 @@
 // Configuración global de la aplicación
 export const CONFIG = {
+    SITE_URL: 'https://comicplan.com',
+
     // API Configuration
     API_URL: 'https://api.comicplan.com/v1',
     GRAPHS_BASE_URL: 'https://api.comicplan.com',
@@ -41,6 +43,14 @@ export const CONFIG = {
         COOKIES_POLICY: 'cookieModal',
         GRAPHS: 'graficasModal'
     },
+
+    // Enlaces /#… del menú y el pie que abren un modal de la portada
+    MODAL_HASHES: {
+        '#contacto': 'contactModal',
+        '#graficas': 'graficasModal',
+        '#bot-telegram': 'telegramBotModal',
+        '#politica-cookies': 'cookieModal'
+    },
     
     // Selectores DOM frecuentes
     SELECTORS: {
@@ -68,7 +78,15 @@ export const CONFIG = {
     },
     
     // Templates
-    TEMPLATES_BASE_URL: './templates/modals/'
+    TEMPLATES_BASE_URL: '/templates/modals/'
+};
+
+// Título y descripciones de la portada: en su <head> (scripts/lib/home-layout.mjs) y al cerrar
+// el modal de un evento, que los cambia mientras está abierto (js/modules/ui.js)
+export const HOME_META = {
+    title: 'Calendario de eventos de cómic en España | ComicPlan',
+    description: 'Calendario actualizado de ferias, convenciones, firmas y exposiciones de cómic en España. Busca eventos por provincia, mes o tipo y añádelos a tu calendario.',
+    shareDescription: 'Ferias, convenciones, firmas y exposiciones de cómic en toda España. Busca por provincia, mes o tipo de evento.'
 };
 
 // Estado global de la aplicación

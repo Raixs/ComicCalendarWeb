@@ -3,9 +3,9 @@ import { CONFIG, APP_STATE } from '../config.js';
 import { AuthManager } from './auth.js';
 import { AlertManager, LoadingManager, LastUpdatedManager, MetaManager } from './ui.js';
 import { DateUtils, URLUtils } from './utils.js';
-import { escapeHTML, sanitizeHTML, htmlToText } from './sanitize.js';
-import { eventCardHTML } from './event-card.js';
-import { eventTiming, googleCalendarUrl, icsContent, mapsUrl } from './calendar-links.js';
+import { escapeHTML } from './sanitize.js';
+import { eventCardHTML } from './components/event-card.js';
+import { eventSheetHTML } from './components/event-sheet.js';
 import { eventPath } from './slug.js';
 import { logger } from './logger.js';
 
@@ -400,7 +400,7 @@ export class EventsRenderer {
         eventCard.addEventListener('click', (e) => {
             if (e.target.closest('button')) return;
             const link = e.target.closest('a');
-            const isOwnLink = link && (link.classList.contains('event-title-link') || link.classList.contains('show-more'));
+            const isOwnLink = link?.classList.contains('event-title-link');
             if (link && !isOwnLink) return;
             if (isOwnLink && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return;
             e.preventDefault();
@@ -441,33 +441,13 @@ export class EventsRenderer {
         // Las tarjetas desde caché se pintan antes de inyectar los modales
         if (!document.getElementById(CONFIG.MODAL_IDS.EVENT_DETAILS)) return;
 
-        // Preparar datos del evento
-        const startTimeFormatted = DateUtils.formatTime(event.start_date);
-        const endTimeFormatted = DateUtils.formatTime(event.end_date);
-        const allDayEvent = DateUtils.isAllDayEvent(startTimeFormatted, endTimeFormatted);
-        const dateDisplay = DateUtils.formatEventDate(event.start_date, event.end_date);
-        const timeDisplay = allDayEvent ? 'Todo el día' : `${startTimeFormatted} a ${endTimeFormatted}`;
-
-        // Actualizar modal
+        // Título y ficha: la misma pieza que la página del evento
         document.getElementById('eventDetailsModalLabel').textContent = event.summary;
-        document.getElementById('modalEventDate').textContent = dateDisplay;
-        document.getElementById('modalEventTime').textContent = timeDisplay;
-        document.getElementById('modalEventCity').textContent = `${event.city}, ${event.community}`;
-        document.getElementById('modalEventProvince').textContent = event.province;
-        document.getElementById('modalEventAddress').textContent = event.address;
-        document.getElementById('modalEventType').textContent = event.type;
-        document.getElementById('modalEventDescription').innerHTML = sanitizeHTML(event.description);
-
-        // Fecha de actualización
-        const modalEventUpdateDate = document.getElementById('modalEventUpdateDate');
-        const modalEventUpdateDateText = document.getElementById('modalEventUpdateDateText');
-        if (event.update_date && event.update_date !== "1970-01-01 00:00:00") {
-            const updateDateFormatted = DateUtils.formatUpdateDate(event.update_date);
-            modalEventUpdateDateText.textContent = updateDateFormatted;
-            modalEventUpdateDate.style.display = 'block';
-        } else {
-            modalEventUpdateDate.style.display = 'none';
-        }
+        document.getElementById('modalEventSheet').innerHTML = eventSheetHTML(event, {
+            today: DateUtils.todayInMadrid(),
+            pageUrl: URLUtils.eventURL(event),
+            showTags: true
+        });
 
         // Botones de administración
         const adminButtons = document.getElementById('adminButtons');
@@ -484,7 +464,7 @@ export class EventsRenderer {
         URLUtils.updateURL(event);
         MetaManager.updateForEvent({
             ...event,
-            formattedDate: dateDisplay
+            formattedDate: DateUtils.formatEventDate(event.start_date, event.end_date)
         });
 
         // Mostrar modal
@@ -509,18 +489,6 @@ export class EventsRenderer {
     }
 
     static setupModalButtons(event) {
-        // Añadir al calendario: enlaces a Google Calendar y fichero .ics (sin librerías externas)
-        const timing = eventTiming(event);
-        const pageUrl = URLUtils.eventURL(event);
-        const plainDescription = htmlToText(event.description);
-        const googleLink = document.getElementById('googleCalendarLink');
-        const icsLink = document.getElementById('icsCalendarLink');
-        if (googleLink) googleLink.href = googleCalendarUrl(event, timing, pageUrl, plainDescription);
-        if (icsLink) {
-            icsLink.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(icsContent(event, timing, pageUrl, plainDescription))}`;
-            icsLink.download = `comicplan-evento-${event.id}.ics`;
-        }
-
         // Enlace a la página del evento (solo en la web generada, donde existe)
         const pageLink = document.getElementById('eventPageLink');
         if (pageLink) {
@@ -528,14 +496,8 @@ export class EventsRenderer {
             pageLink.classList.toggle(CONFIG.CSS_CLASSES.HIDDEN, !URLUtils.hasEventPages());
         }
 
-        // Botón de direcciones
-        const directionsLink = document.getElementById('getDirectionsBtn');
-        if (directionsLink) directionsLink.href = mapsUrl(event);
-
-        // Botón de compartir
-        document.getElementById('shareEventBtn').onclick = () => {
-            window.shareEvent(event);
-        };
+        // Botón de compartir de la ficha
+        document.querySelector('#modalEventSheet [data-share-url]').onclick = () => window.shareEvent(event);
 
         // Botones de administración en el modal
         if (AuthManager.isAuthenticated()) {

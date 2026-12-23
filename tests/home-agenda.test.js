@@ -31,7 +31,7 @@ describe('agendaParts', () => {
         const parts = agendaParts({ views, current: views[0], events: agendaEvents(events, MONDAY), now: MONDAY });
         assert.equal(parts.range, '14–20 de diciembre');
         assert.match(parts.tabs, /class="agenda-tab active" data-view="week"/);
-        assert.match(parts.filters, /Toda España <span class="agenda-chip-count">2<\/span>/);
+        assert.match(parts.filters, /Toda España <span class="chip-count">2<\/span>/);
         assert.match(parts.daybar, /data-day="2026-12-15"/);
         assert.match(parts.days, /<a href="\/eventos\/paco-roca-en-madrid-2\/" class="event-title-link agenda-title"/);
         assert.match(parts.days, /Hasta el 20/);
@@ -50,7 +50,7 @@ describe('prerenderAgenda', () => {
         const { html, count } = prerenderAgenda(indexHTML, events, MONDAY);
         assert.equal(count, 2);
         assert.match(html, /<section id="week-agenda" class="agenda" aria-labelledby="agenda-title" data-prerendered="1" data-loaded="1">/);
-        assert.match(html, /<h2 id="agenda-title" class="agenda-range">14–20 de diciembre/);
+        assert.match(html, /<h2 id="agenda-title" class="headline agenda-range">14–20 de diciembre/);
         assert.match(html, /href="\/eventos\/paco-roca-en-madrid-2\/"/);
         assert.doesNotMatch(html, /Ya terminado/);
         assert.doesNotMatch(html, /Muy lejos/);

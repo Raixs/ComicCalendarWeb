@@ -122,7 +122,7 @@ export class SearchManager {
                 LoadingManager.hide();
 
                 // Llevar la vista a los resultados si quedan fuera de la pantalla
-                const heading = document.querySelector('.events-heading-row') || document.getElementById('events-heading');
+                const heading = document.querySelector('.section-title-row') || document.getElementById('events-heading');
                 if (heading && heading.getBoundingClientRect().top > window.innerHeight * 0.6) {
                     heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }

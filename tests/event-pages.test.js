@@ -7,7 +7,7 @@ import {
     eventTiming, eventStatus, isIndexable, isPast, placeName, googleCalendarUrl, icsContent, renderEventPage,
     renderNotFoundPage
 } from '../scripts/lib/event-page.mjs';
-import { eventCardHTML } from '../js/modules/event-card.js';
+import { eventCardHTML } from '../js/modules/components/event-card.js';
 
 const baseEvent = {
     id: 11583,
@@ -170,9 +170,9 @@ describe('integración con la portada', () => {
     it('tarjeta compacta: bloque de fecha, color por tipo y hora', () => {
         const html = eventCardHTML(baseEvent, { DOMParserImpl: DOMParser, currentYear: 2026 });
         assert.match(html, /class="card h-100 event-card ink-cyan"/);
-        assert.match(html, /<span class="event-card-weekday">vie<\/span>/);
-        assert.match(html, /<span class="event-card-day">11<\/span>/);
-        assert.match(html, /<span class="event-card-month">dic<\/span>/);
+        assert.match(html, /<span class="date-block-weekday">vie<\/span>/);
+        assert.match(html, /<span class="date-block-day">11<\/span>/);
+        assert.match(html, /<span class="date-block-month">dic<\/span>/);
         assert.match(html, /18:00 – 19:00/);
         assert.match(html, /Madrid<\/p>/);
         // Año abreviado si no es el actual
