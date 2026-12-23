@@ -1,22 +1,24 @@
-# Probar en local la web con las páginas de evento generadas.
+# Ver en local la web completa, igual que se publica: genera todas las páginas con el catálogo
+# entero a partir de las piezas comunes (js/modules/components/) y las sirve.
 #
 #   docker compose up            → genera la web y la sirve en http://localhost:8080
-#   docker compose run --rm build → vuelve a generarla (el servidor sigue arriba)
+#   docker compose run --rm build → vuelve a generarla tras un cambio (el servidor sigue arriba)
 #   docker compose down          → para todo
 #
 # Variables opcionales (en la línea de comandos o en un fichero .env):
 #   PORT=8080        puerto local
-#   LIMIT=500        generar solo N eventos (más rápido para probar cambios de plantilla)
 #   EVENTS_URL=...   otro origen del catálogo (por defecto la API de producción)
 
 services:
   build:
     image: node:22-alpine
     working_dir: /app
+    # Red del equipo: solo descarga (npm y el catálogo), y con una VPN activa la red propia de
+    # Docker puede quedarse sin salida a internet
+    network_mode: host
     command: sh -c "npm ci --no-audit --no-fund && node scripts/build-site.mjs"
     environment:
       OUT_DIR: /site
-      LIMIT: ${LIMIT:-}
       EVENTS_URL: ${EVENTS_URL:-https://api.comicplan.com/v1/events/export}
     volumes:
       - ./:/app
