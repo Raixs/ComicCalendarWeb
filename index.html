@@ -5,35 +5,11 @@
     <!-- Metadatos y enlaces a estilos -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Calendario de eventos de cómic en España | ComicPlan</title>
+    <!-- Los huecos «pieza:…» los rellena el generador (scripts/lib/home-layout.mjs) -->
+    <!-- pieza:meta -->
     <!-- Abrir conexión (DNS + TLS) con la API cuanto antes -->
     <link rel="preconnect" href="https://api.comicplan.com" crossorigin>
     <link rel="dns-prefetch" href="https://api.comicplan.com">
-    <meta name="description"
-        content="Calendario actualizado de ferias, convenciones, firmas y exposiciones de cómic en España. Busca eventos por provincia, mes o tipo y añádelos a tu calendario.">
-    <link rel="canonical" href="https://comicplan.com/">
-
-    <!-- Open Graph (WhatsApp, Telegram, Facebook, LinkedIn...) -->
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="ComicPlan">
-    <meta property="og:locale" content="es_ES">
-    <meta property="og:url" content="https://comicplan.com/">
-    <meta property="og:title" content="Calendario de eventos de cómic en España | ComicPlan">
-    <meta property="og:description"
-        content="Ferias, convenciones, firmas y exposiciones de cómic en toda España. Busca por provincia, mes o tipo de evento.">
-    <meta property="og:image" content="https://comicplan.com/images/og-image.png">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="ComicPlan: calendario de eventos de cómic en España">
-
-    <!-- Twitter / X -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Calendario de eventos de cómic en España | ComicPlan">
-    <meta name="twitter:description"
-        content="Ferias, convenciones, firmas y exposiciones de cómic en toda España. Busca por provincia, mes o tipo de evento.">
-    <meta name="twitter:image" content="https://comicplan.com/images/og-image.png">
-    <meta name="twitter:image:alt" content="ComicPlan: calendario de eventos de cómic en España">
 
     <!-- Datos estructurados -->
     <script type="application/ld+json">
@@ -72,110 +48,24 @@
         ]
     }
     </script>
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,600..800&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome 6 -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <!-- Tu archivo CSS personalizado -->
-    <link rel="stylesheet" href="styles.css">
-    <meta name="theme-color" content="#111d33">
-    <!-- Favicons -->
-    <link rel="icon" href="images/icons/favicon.ico" sizes="any" type="image/x-icon">
-    <link rel="icon" href="images/icons/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
-    <link rel="icon" href="images/icons/web-app-manifest-192x192.png" sizes="192x192" type="image/png">
-    <link rel="icon" href="images/icons/web-app-manifest-512x512.png" sizes="512x512" type="image/png">
-
-    <!-- Manifest -->
-    <link rel="manifest" href="images/icons/site.webmanifest">
+    <!-- pieza:estilos -->
 </head>
 
 <body>
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
-        <div class="container-fluid">
-            <!-- Logo -->
-            <a class="navbar-brand" href="index.html" id="navbar-logo">
-                <img src="images/icons/logo1.png" alt="comicplan Logo"
-                    style="height: 40px; margin-top: -10px; margin-bottom: -10px;">
-            </a>
+    <!-- pieza:cabecera -->
 
-            <!-- Redes (siempre visibles) -->
-            <div class="navbar-social d-flex align-items-center gap-2 order-lg-3">
-                <a href="https://x.com/ComicPlan" target="_blank" rel="noopener" class="text-white" aria-label="ComicPlan en X" title="X">
-                    <i class="fab fa-twitter fa-lg" aria-hidden="true"></i>
-                </a>
-                <a href="https://www.instagram.com/comicplan" target="_blank" rel="noopener" class="text-white" aria-label="ComicPlan en Instagram" title="Instagram">
-                    <i class="fab fa-instagram fa-lg" aria-hidden="true"></i>
-                </a>
-            </div>
-
-            <!-- Botón Hamburguesa -->
-            <button class="navbar-toggler order-lg-2" type="button" data-bs-toggle="collapse"
-                data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false"
-                aria-label="Abrir el menú">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <!-- Menú Principal -->
-            <div class="collapse navbar-collapse justify-content-end order-lg-1" id="navbarNav">
-                <ul class="navbar-nav align-items-center">
-                    <li class="nav-item">
-                        <a class="nav-link active" aria-current="page" href="#" id="nav-home">Inicio</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="https://blog.comicplan.com/" target="_blank" rel="noopener">
-                            <i class="fas fa-blog" aria-hidden="true"></i> Blog
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#" data-modal="telegramBotModal">
-                            <i class="fab fa-telegram" aria-hidden="true"></i> Bot Telegram
-                        </a>
-                    </li>
-                    <li class="nav-item d-none d-lg-block">
-                        <a class="nav-link" href="#" data-modal="graficasModal">
-                            <i class="fas fa-chart-line" aria-hidden="true"></i> Gráficas
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="#" data-modal="contactModal">
-                            <i class="fas fa-envelope" aria-hidden="true"></i> Contacto
-                        </a>
-                    </li>
-                    <li class="nav-item d-none" id="logout-item">
-                        <a class="nav-link" href="#" id="logout-link">
-                            <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Cerrar sesión
-                        </a>
-                    </li>
-                    <li class="nav-item d-none" id="upload-item">
-                        <button class="btn btn-light" data-modal="uploadEventModal">
-                            <i class="fas fa-plus" aria-hidden="true"></i> Subir evento
-                        </button>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Encabezado principal -->
-    <header class="bg-light text-center py-5 mb-4">
-        <div class="container">
-            <h1 class="fw-bold" style="font-size: 2em;">Encuentra los mejores eventos de cómic en España</h1>
-            <p class="lead">Explora y descubre eventos cercanos a ti</p>
-        </div>
-
-        <!-- Formulario de búsqueda mejorado -->
-        <div class="container mb-5">
-            <div class="card shadow search-card">
+    <main>
+    <!-- Titular y buscador -->
+    <div class="home-top">
+        <div class="container site-main">
+            <!-- pieza:titular -->
+            <div class="card search-card">
                 <div class="card-body text-start">
                     <ul class="nav nav-tabs" id="searchTab" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active" id="basic-tab" data-bs-toggle="tab" data-bs-target="#basic"
                                 type="button" role="tab" aria-controls="basic" aria-selected="true">Búsqueda
-                                Básica</button>
+                                básica</button>
                         </li>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link" id="advanced-tab" data-bs-toggle="tab" data-bs-target="#advanced"
@@ -301,25 +191,25 @@
                     <!-- Atajos de búsqueda (js/modules/search.js) -->
                     <div class="quick-filters" role="group" aria-label="Atajos de búsqueda">
                         <span class="quick-filters-label">Atajos:</span>
-                        <button type="button" class="quick-filter" data-quick="today">Hoy</button>
-                        <button type="button" class="quick-filter" data-quick="weekend">Este finde</button>
-                        <button type="button" class="quick-filter" data-quick="next30">Próximos 30 días</button>
-                        <button type="button" class="quick-filter" data-quick="Convención">Convenciones</button>
-                        <button type="button" class="quick-filter" data-quick="Presentación">Presentaciones</button>
-                        <button type="button" class="quick-filter" data-quick="Firma">Firmas</button>
-                        <button type="button" class="quick-filter" data-quick="Exposición">Exposiciones</button>
+                        <button type="button" class="chip quick-filter" data-quick="today">Hoy</button>
+                        <button type="button" class="chip quick-filter" data-quick="weekend">Este finde</button>
+                        <button type="button" class="chip quick-filter" data-quick="next30">Próximos 30 días</button>
+                        <button type="button" class="chip quick-filter" data-quick="Convención">Convenciones</button>
+                        <button type="button" class="chip quick-filter" data-quick="Presentación">Presentaciones</button>
+                        <button type="button" class="chip quick-filter" data-quick="Firma">Firmas</button>
+                        <button type="button" class="chip quick-filter" data-quick="Exposición">Exposiciones</button>
                     </div>
                 </div>
             </div>
         </div>
-    </header>
+    </div>
 
     <!-- Agenda: esta semana / fin de semana (js/modules/week-agenda.js) -->
     <section id="week-agenda" class="agenda" aria-labelledby="agenda-title" hidden>
         <div class="container">
             <div class="agenda-heading">
-                <p class="agenda-caption">Agenda</p>
-                <h2 id="agenda-title" class="agenda-range"></h2>
+                <p class="caption-box">Agenda</p>
+                <h2 id="agenda-title" class="headline agenda-range"></h2>
                 <div class="agenda-tabs" role="group" aria-label="Periodo"></div>
             </div>
             <div class="agenda-filters" role="group" aria-label="Filtrar por provincia"></div>
@@ -341,9 +231,9 @@
                 <span class="visually-hidden">Cargando...</span>
             </div>
         </div>
-        <div class="events-heading-row">
+        <div class="section-title-row">
             <div>
-                <h2 id="events-heading" class="events-heading">Últimos eventos añadidos</h2>
+                <!-- pieza:titulo-eventos -->
                 <p id="events-summary" class="events-summary" hidden></p>
             </div>
             <button type="button" id="clear-search" class="btn btn-outline-secondary btn-sm" hidden>
@@ -360,56 +250,9 @@
     <!-- Explora por provincia y por tipo: lo rellena el generador (scripts/lib/hub-pages.mjs) -->
     <section id="explore" class="explore" aria-labelledby="explore-title" hidden></section>
 
-    <!-- Pie (el de las páginas generadas está en scripts/lib/event-page.mjs: siteFooter) -->
-    <footer class="site-footer bg-primary text-white mt-5">
-        <div class="container py-4">
-            <div class="site-footer-cols">
-                <div class="site-footer-about">
-                    <p class="site-footer-brand">ComicPlan</p>
-                    <p>Calendario de eventos de cómic en España: convenciones, ferias, presentaciones, firmas y exposiciones.</p>
-                </div>
-                <nav aria-labelledby="footer-agenda">
-                    <h2 class="site-footer-title" id="footer-agenda">Agenda</h2>
-                    <ul>
-                        <li><a href="/provincias/">Por provincia y comunidad</a></li>
-                        <li><a href="/tipos/">Por tipo de evento</a></li>
-                        <li><a href="#" data-modal="graficasModal">Gráficas</a></li>
-                        <li><a href="https://blog.comicplan.com/" target="_blank" rel="noopener">Blog</a></li>
-                    </ul>
-                </nav>
-                <nav aria-labelledby="footer-follow">
-                    <h2 class="site-footer-title" id="footer-follow">Síguenos</h2>
-                    <ul>
-                        <li><a href="#" data-modal="telegramBotModal">Bot de Telegram</a></li>
-                        <li><a href="https://x.com/ComicPlan" target="_blank" rel="noopener">X</a></li>
-                        <li><a href="https://www.instagram.com/comicplan" target="_blank" rel="noopener">Instagram</a></li>
-                    </ul>
-                </nav>
-                <nav aria-labelledby="footer-comicplan">
-                    <h2 class="site-footer-title" id="footer-comicplan">ComicPlan</h2>
-                    <ul>
-                        <li><a href="#" data-modal="contactModal">Contacto</a></li>
-                        <li><a href="https://github.com/Raixs/ComicCalendarWeb" target="_blank" rel="noopener">Colabora en GitHub</a></li>
-                        <li><a href="#" data-modal="cookieModal">Política de cookies</a></li>
-                        <li><button type="button" class="site-footer-button" data-cookie-settings>Configurar cookies</button></li>
-                        <li id="login-item"><a href="#" data-modal="loginModal">Acceso de colaboradores</a></li>
-                    </ul>
-                </nav>
-            </div>
-            <p class="site-footer-updated">Última actualización: <span id="last-updated">Cargando...</span></p>
-        </div>
-    </footer>
+    </main>
 
-    <!-- Aviso de cookies (js/modules/cookie-banner.js) -->
-    <div class="cookie-banner shadow-lg" id="cookie-banner" role="region" aria-label="Aviso de cookies" hidden>
-        <div class="container d-flex flex-column flex-md-row align-items-md-center gap-3 py-3">
-            <p class="mb-0 flex-grow-1">Usamos cookies analíticas (Google Analytics) para saber cómo se usa la web, solo si las aceptas. <a href="#" data-modal="cookieModal">Política de cookies</a></p>
-            <div class="d-flex gap-2 flex-shrink-0">
-                <button type="button" class="btn btn-outline-light btn-sm" data-cookie-consent="necessary">Aceptar solo necesarias</button>
-                <button type="button" class="btn btn-light btn-sm" data-cookie-consent="all">Aceptar todas</button>
-            </div>
-        </div>
-    </div>
+    <!-- pieza:pie -->
 
     <!-- Contenedor para modales cargados dinámicamente -->
     <div id="modal-container"></div>
@@ -418,7 +261,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
     <!-- Aplicación modularizada -->
-    <script type="module" src="js/app.js"></script>
+    <script type="module" src="/js/app.js"></script>
 </body>
 
 </html>

@@ -35,11 +35,19 @@ El frontend de **Comic Calendar** proporciona las siguientes funcionalidades:
 
 ## Desarrollo
 
-La web es estática: no necesita build. Para verla en local, sirve la carpeta con cualquier servidor, por ejemplo:
+La web se genera: `index.html` es una plantilla sin cabecera ni pie, que se rellena con las piezas comunes. Para verla en local, completa y tal como se publica (no instala nada en tu equipo ni escribe en la carpeta del repo):
 
 ```bash
-python3 -m http.server 8765
+docker compose up
 ```
+
+Abre http://localhost:8080. Para ver un cambio, vuelve a generarla con el servidor arrancado y recarga:
+
+```bash
+docker compose run --rm build
+```
+
+Con `PORT=9000 docker compose up` cambias el puerto. Sin Docker: `npm ci && npm run build` y sirve la carpeta `_site/`.
 
 En `localhost` se muestran en la consola las trazas de depuración (`logger.debug`); en producción se pueden activar añadiendo `?debug` a la URL.
 
@@ -54,6 +62,20 @@ npm run test:tz   # pruebas en Madrid, Canarias, México y Tokio (lo que ejecuta
 
 La CI (`.github/workflows/ci.yml`) ejecuta ESLint y las pruebas en cada pull request.
 
+### Piezas comunes
+
+Todo lo que se repite en la web está definido una sola vez en `js/modules/components/` (el marcado) y en la sección «Piezas» de `styles.css` (el aspecto). Al cambiar una pieza, cambia en todas las páginas en la siguiente generación:
+
+| Fichero | Piezas |
+|---|---|
+| `layout.js` | Metadatos y estilos del `<head>`, cabecera con el menú, pie y aviso de cookies |
+| `pieces.js` | Cartela y titular de página, título de sección, ruta de navegación, bloque de fecha, etiquetas de tipo y estado, chips y lista de eventos |
+| `event-card.js` | Tarjeta de evento de la portada |
+| `event-sheet.js` | Ficha de evento: su página, el modal de detalles y la 404 |
+| `icons.js` | Iconos de la cabecera |
+
+Son funciones que devuelven HTML y las usan tanto el generador como el navegador. En `index.html`, los comentarios `<!-- pieza:… -->` marcan dónde va cada una (`scripts/lib/home-layout.mjs`). `tests/components.test.js` comprueba que todas las páginas llevan el mismo menú, pie y ficha.
+
 ### Páginas de evento (web generada)
 
 `scripts/build-site.mjs` descarga el catálogo completo (`/v1/events/export`) y genera en `_site/` la web actual más una página estática por evento (`/eventos/<slug>-<id>/`, con datos estructurados `Event`) y un `sitemap.xml` con las indexables (eventos futuros y del último año; los más antiguos llevan `noindex`).
@@ -62,21 +84,9 @@ Los eventos que aún no han terminado llevan además su propia **imagen para com
 
 También genera una página por provincia (`/provincias/<slug>/`) y por tipo de evento (`/tipos/<slug>/`), más sus índices (`/provincias/` y `/tipos/`), con `scripts/lib/hub-pages.mjs`. Cada una lista los próximos eventos agrupados por mes y los del último año, con un texto de entrada calculado con los datos ("En la agenda hay 9 eventos de cómic en Madrid: …"). Los tipos "Otros", "Otro" y "Evento" comparten la página `/tipos/otros/`, y los nombres alternativos de provincia (p. ej. "Araba") van a la suya. Se indexan, y van al sitemap, si tienen algún evento próximo o al menos 3 en el último año; las demás llevan `noindex`. Las 10 comunidades autónomas con varias provincias (Andalucía, Castilla y León, Cataluña, Galicia…) tienen también su página (`/comunidades/<slug>/`) con sus provincias, los eventos de todas ellas y su historial; reúne en una página con peso las provincias pequeñas, que por separado tienen pocos eventos. Las comunidades de una sola provincia (Madrid, Murcia, Asturias…) no la tienen, porque repetiría la de su provincia. Las páginas de provincia llevan su comunidad en la ruta de navegación y `/provincias/` y la portada las enlazan. Las de provincia incluyen además su historial con todo el catálogo (eventos por año, meses y ciudades con más actividad y eventos que se repiten), para que tengan contenido propio aunque no haya nada anunciado. Cada página de evento lista las otras fechas del mismo evento (mismo nombre en la misma provincia, `scripts/lib/editions.mjs`) y, si ya ha pasado y hay una fecha futura, la anuncia arriba. Las páginas de evento enlazan su provincia (también en la ruta de navegación) y su tipo, y la portada lleva el bloque "Explora la agenda" con las provincias y los tipos que tienen eventos próximos.
 
-En la web generada, la portada sale ya con la agenda de la semana y las primeras tarjetas en el HTML (para Google y para que se vean al instante; al cargar, el JavaScript actualiza la agenda con la hora real, porque la web se publica más o menos una vez al día) y el título de cada tarjeta es un enlace a la página del evento. El clic normal abre el modal de detalles, que cambia la URL a la de la página (y la restaura al cerrarlo); con Ctrl/Cmd o clic central se abre la página. Las páginas de evento comparten el menú de la portada (los modales de contacto, gráficas, bot de Telegram y política de cookies se abren con `/#contacto`, `/#graficas`, `/#bot-telegram` y `/#politica-cookies`) y tienen su propio aviso de cookies con la misma regla: Google Analytics solo se carga si se aceptan las cookies analíticas.
+En la web generada, la portada sale ya con la agenda de la semana y las primeras tarjetas en el HTML (para Google y para que se vean al instante; al cargar, el JavaScript actualiza la agenda con la hora real, porque la web se publica más o menos una vez al día) y el título de cada tarjeta es un enlace a la página del evento. El clic normal abre el modal de detalles, que cambia la URL a la de la página (y la restaura al cerrarlo); con Ctrl/Cmd o clic central se abre la página. Todas las páginas comparten el menú (los modales de contacto, gráficas, bot de Telegram y política de cookies se abren con `/#contacto`, `/#graficas`, `/#bot-telegram` y `/#politica-cookies`) y el aviso de cookies, con la misma regla: Google Analytics solo se carga si se aceptan las cookies analíticas.
 
-Para probarla en local con Docker (no instala nada en tu equipo ni escribe en la carpeta del repo):
-
-```bash
-docker compose up
-```
-
-Abre http://localhost:8080 y, por ejemplo, http://localhost:8080/sitemap.xml para ver las URLs de evento. Para regenerar tras un cambio, con el servidor arrancado:
-
-```bash
-docker compose run --rm build
-```
-
-Con `LIMIT=300 docker compose run --rm build` se generan solo 300 eventos (más rápido al tocar la plantilla) y con `PORT=9000 docker compose up` cambias el puerto. Sin Docker: `npm ci && npm run build`.
+En local (`docker compose up`), http://localhost:8080/sitemap.xml lista las URLs de evento.
 
 ### Publicación
 
@@ -129,7 +139,9 @@ Para ver qué publicaría sin crear nada: `DRY_RUN=1 POST_SINCE=2026-12-20 node 
 
 ## Estructura del Proyecto
 
-- **`index.html`**: La página principal que contiene la estructura de la aplicación.
+- **`index.html`**: Plantilla de la portada; el generador le añade las piezas comunes.
+- **`js/modules/components/`**: Piezas comunes a todas las páginas (cabecera, pie, ficha de evento…).
+- **`scripts/`**: Generador de la web (`build-site.mjs`).
 - **`styles.css`**: Archivo de estilos para la página.
 - **`js/app.js`**: Punto de entrada de la aplicación.
 - **`js/modules/`**: Módulos de la aplicación (eventos, búsqueda, modales, autenticación, analítica, utilidades).

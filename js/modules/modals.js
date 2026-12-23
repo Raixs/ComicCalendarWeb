@@ -100,19 +100,22 @@ export class ModalManager {
     }
 
     /**
-     * Enlaces y botones con data-modal="<id>": cargan el modal si hace falta y lo abren.
+     * Enlaces y botones con data-modal="<id>", y enlaces /#contacto, /#graficas… del menú y el
+     * pie (CONFIG.MODAL_HASHES): cargan el modal si hace falta y lo abren sin recargar.
      * Si ya hay otro abierto, lo cierran antes (como hacía data-bs-toggle).
      */
     static setupTriggers() {
         document.addEventListener('click', (event) => {
-            const trigger = event.target.closest('[data-modal]');
-            if (!trigger) return;
+            const trigger = event.target.closest('[data-modal], a[href^="/#"]');
+            const modalId = trigger?.dataset.modal || CONFIG.MODAL_HASHES[trigger?.hash];
+            // Con Ctrl/Cmd/Mayús, el enlace se abre en otra pestaña
+            if (!modalId || event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();
             const open = document.querySelector('.modal.show');
-            if (open && open.id !== trigger.dataset.modal) {
-                ModalEventHandlers.transitionBetweenModals(open.id, trigger.dataset.modal);
+            if (open && open.id !== modalId) {
+                ModalEventHandlers.transitionBetweenModals(open.id, modalId);
             } else {
-                this.show(trigger.dataset.modal);
+                this.show(modalId);
             }
         });
     }

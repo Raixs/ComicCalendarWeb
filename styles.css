@@ -5,12 +5,13 @@
  * magenta para las acciones principales y amarillo como acento, tomados del
  * logo y del favicon con tonos que mantienen contraste AA en texto y controles.
  *
+ * Orden: base · estructura (cabecera, pie, cookies) · piezas · portada · páginas de
+ * listado · formularios, botones y modales. Cada pieza de js/modules/components/ tiene
+ * aquí una única definición, común a todas las páginas: no la repitas con otro nombre.
+ *
  * Siempre que Bootstrap expone variables CSS (botones, modales, enlaces) las
  * sobrescribimos en lugar de pisar propiedades con !important, para no perder
  * los estados hover/active/disabled ni el anillo de foco de teclado.
- * Los !important que quedan son para ganar a utilidades de Bootstrap que ya lo
- * llevan en el HTML (bg-primary, bg-light, shadow, mt-5, text-white); en esos
- * casos el selector incluye la clase para superar también su especificidad.
  */
 
 /* Variables de la paleta */
@@ -34,6 +35,15 @@
     --shadow: 0 10px 26px rgba(17, 29, 51, 0.09);
     --shadow-raised: 0 18px 38px rgba(17, 29, 51, 0.15);
 
+    /* Tintas de imprenta: colorean los eventos según su tipo (clases .ink-*) */
+    --ink-magenta: #ea1289;
+    --ink-cyan: #00a0dc;
+    --ink-yellow: #fbe269;
+    --ink-black: var(--navy-950);
+
+    --font-display: "Archivo", "Roboto", sans-serif;
+    --radius: 0.55rem;
+
     /* Variables de Bootstrap: text-primary, enlaces y colores base del body */
     --bs-primary-rgb: 141, 61, 104;
     --bs-secondary-rgb: 30, 54, 93;
@@ -52,172 +62,788 @@ body {
     line-height: 1.55;
 }
 
-/* Barra de navegación (el HTML usa bg-primary y shadow, de ahí los !important) */
-.navbar {
-    min-height: 70px;
-    background-color: var(--navy-950) !important;
+/* ==================================================================
+ * Estructura (js/modules/components/layout.js)
+ * ================================================================== */
+
+/* Cabecera */
+.site-header {
+    background: var(--navy-950);
     border-bottom: 3px solid var(--yellow-400);
-    box-shadow: 0 4px 16px rgba(17, 29, 51, 0.18) !important;
+    box-shadow: 0 4px 16px rgba(17, 29, 51, 0.18);
 }
 
-.navbar-brand {
+.site-header-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    min-height: 66px;
+}
+
+.site-logo img {
+    display: block;
+    width: auto;
+    height: 40px;
+}
+
+.site-nav {
+    margin-left: auto;
+}
+
+.site-nav ul {
     display: flex;
     align-items: center;
-    min-height: 52px;
-    margin-top: 0;
-    margin-bottom: 0;
+    gap: 0.15rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
-.navbar .nav-link {
-    color: rgba(255, 255, 255, 0.84);
+.site-nav a {
+    display: block;
+    padding: 0.4rem 0.6rem;
     border-radius: 0.4rem;
+    color: rgba(255, 255, 255, 0.84);
     font-weight: 700;
+    text-decoration: none;
     transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-.navbar .nav-link:hover,
-.navbar .nav-link:focus-visible,
-.navbar .nav-link.active {
+.site-nav a:hover,
+.site-nav a:focus-visible,
+.site-nav a[aria-current] {
     color: #fff;
     background-color: rgba(255, 255, 255, 0.11);
 }
 
-/* Iconos sociales de la navbar */
-.navbar .text-white {
+.site-social {
+    display: flex;
+}
+
+.site-social a,
+.site-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 0.45rem;
+    color: #fff;
     transition: color 0.18s ease;
 }
 
-.navbar .text-white:hover {
-    color: var(--yellow-400) !important;
+.site-social a:hover,
+.site-social a:focus-visible,
+.site-menu-toggle:hover {
+    color: var(--yellow-400);
 }
 
-/* Botón hamburguesa */
-.navbar-toggler {
-    border-color: rgba(255, 255, 255, 0.28);
-    border-radius: 0.45rem;
+.site-menu-toggle {
+    display: none;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: none;
 }
 
-.navbar-toggler:focus {
-    box-shadow: 0 0 0 0.2rem rgba(246, 200, 71, 0.55);
+.site-header a:focus-visible,
+.site-menu-toggle:focus-visible,
+.site-footer a:focus-visible,
+.site-footer-button:focus-visible {
+    outline: 3px solid var(--yellow-400);
+    outline-offset: 2px;
 }
 
-/*
- * Navegación móvil (por debajo del breakpoint lg de Bootstrap). En escritorio
- * no cambia nada: el menú desplegado pasa a ser una lista a ancho completo,
- * alineada a la izquierda y con zonas táctiles de 48px.
- */
+/* Móvil y tableta: el menú se despliega como lista, con zonas táctiles de 48px */
 @media (max-width: 991.98px) {
-    /* Iconos sociales pegados al botón hamburguesa, con zona táctil amplia */
-    .navbar-social {
-        gap: 0 !important;
-        margin-right: 0.25rem;
+    .site-social {
         margin-left: auto;
     }
 
-    .navbar-social a {
+    .site-menu-toggle {
         display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
-        border-radius: 0.45rem;
     }
 
-    .navbar-collapse {
-        margin-top: 0.75rem;
-        padding-top: 0.5rem;
-        padding-bottom: 0.75rem;
+    .site-nav {
+        display: none;
+        order: 1;
+        width: 100%;
+        margin: 0;
+        padding: 0.5rem 0 0.75rem;
         border-top: 1px solid rgba(255, 255, 255, 0.12);
     }
 
-    /* Anula align-items-center del HTML (lleva !important) */
-    .navbar-collapse .navbar-nav {
-        align-items: stretch !important;
-        gap: 0.15rem;
+    .site-nav.is-open {
+        display: block;
     }
 
-    .navbar-collapse .nav-link {
+    .site-nav ul {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .site-nav a {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
         min-height: 48px;
         padding: 0.5rem 0.85rem;
         border-left: 3px solid transparent;
         font-size: 1.05rem;
     }
 
-    .navbar-collapse .nav-link i {
-        width: 1.25rem;
-        text-align: center;
-    }
-
-    /* Página actual: barra amarilla a la izquierda */
-    .navbar-collapse .nav-link.active {
+    .site-nav a[aria-current] {
         border-left-color: var(--yellow-400);
     }
 
-    /* "Subir evento" (solo con sesión iniciada) a ancho completo */
-    .navbar-collapse #upload-item {
+    .site-nav .btn {
+        width: 100%;
+        min-height: 48px;
         margin-top: 0.5rem;
     }
 
-    .navbar-collapse #upload-item .btn {
-        width: 100%;
-        min-height: 48px;
+    .site-nav-wide {
+        display: none;
     }
 }
 
-/*
- * Móviles muy estrechos (320px): se reduce el logo para que logo, iconos y
- * hamburguesa quepan en una sola fila. !important para ganar al height inline.
- */
+/* Móviles muy estrechos: logo, redes y botón en una sola fila */
 @media (max-width: 359.98px) {
-    .navbar-brand {
-        margin-right: 0.5rem;
+    .site-header-bar {
+        column-gap: 0.4rem;
     }
 
-    .navbar-brand img {
-        width: 140px;
-        height: auto !important;
+    .site-logo img {
+        width: 130px;
+        height: auto;
     }
 }
 
-/*
- * Encabezado principal. El HTML usa bg-light (con !important): el selector
- * lleva la clase para ganarle en especificidad.
- */
-header.bg-light {
-    position: relative;
-    overflow: hidden;
-    background:
-        linear-gradient(125deg, rgba(246, 200, 71, 0.22), transparent 38%),
-        radial-gradient(circle at 91% 14%, rgba(141, 61, 104, 0.1), transparent 25rem),
-        #eef3f9 !important;
+/* Contenido de cada página */
+.site-main {
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
 }
 
-header h1,
-header p {
-    color: var(--navy-950);
-    text-shadow: none;
+/* Pie: columnas de enlaces */
+.site-footer {
+    margin-top: 3rem;
+    padding: 1.5rem 0;
+    background: var(--navy-950);
+    border-top: 3px solid var(--yellow-400);
+    color: #fff;
 }
 
-header h1 {
-    max-width: 820px;
-    margin-right: auto;
-    margin-left: auto;
-    letter-spacing: -0.025em;
+.site-footer-cols {
+    display: grid;
+    gap: 1.5rem 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    text-align: left;
 }
 
-header .lead {
+.site-footer-about {
+    grid-column: span 1;
+    max-width: 20rem;
+}
+
+.site-footer-about p {
+    margin: 0 0 0.5rem;
+    color: #c9d2e0;
+    font-size: 0.9rem;
+}
+
+.site-footer .site-footer-brand {
+    font-size: 1.3rem;
+    color: #fff;
+}
+
+.site-footer-title {
+    margin: 0 0 0.6rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--yellow-400);
+}
+
+.site-footer ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.site-footer li {
+    margin-bottom: 0.4rem;
+}
+
+.site-footer a,
+.site-footer-button {
+    color: #fff;
+    text-decoration: none;
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible,
+.site-footer-button:hover,
+.site-footer-button:focus-visible {
+    color: #ffe898;
+    text-decoration: underline;
+}
+
+.site-footer-button {
+    border: 0;
+    background: none;
+    padding: 0;
+    font: inherit;
+    text-align: left;
+}
+
+.site-footer-updated {
+    margin: 1.5rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    font-size: 0.85rem;
+    color: #c9d2e0;
+}
+
+/* Aviso de cookies */
+.cookie-banner {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 1050;
+    background: var(--navy-950);
+    color: #fff;
+    box-shadow: 0 -8px 24px rgba(17, 29, 51, 0.25);
+}
+
+.cookie-banner a {
+    color: var(--yellow-400);
+}
+
+.cookie-banner[hidden] {
+    display: none;
+}
+
+/* ==================================================================
+ * Piezas (js/modules/components/)
+ * ================================================================== */
+
+/* Letra condensada: titulares y números de día */
+.headline,
+.date-block-day,
+.agenda-day-number,
+.agenda-daybtn-number {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 62;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* Letra semicondensada: cartelas, títulos de sección y rótulos */
+.caption-box,
+.section-title,
+.month-title,
+.date-block,
+.type-tag,
+.status-tag,
+.agenda-day-name,
+.agenda-daybtn-name,
+.hub-community-title,
+.hub-year-label,
+.site-footer-brand,
+.site-footer-title {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 75;
+    font-weight: 800;
+}
+
+/* Color por tipo de evento */
+.ink-magenta { --type-ink: var(--ink-magenta); }
+.ink-cyan { --type-ink: var(--ink-cyan); }
+.ink-yellow { --type-ink: var(--ink-yellow); }
+.ink-black { --type-ink: var(--ink-black); }
+
+/* Cartela amarilla de cómic */
+.caption-box {
+    display: inline-block;
+    margin: 0;
+    padding: 0.3rem 0.75rem;
+    background: var(--ink-yellow);
+    color: var(--ink-black);
+    border: 2px solid var(--ink-black);
+    box-shadow: 3px 3px 0 var(--ink-black);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.caption-box a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.caption-box a:hover,
+.caption-box a:focus-visible {
+    text-decoration: underline;
+}
+
+/* Titular: el de la página (h1) y el de la agenda */
+.headline {
+    margin: 0;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    color: var(--ink-black);
+}
+
+.headline-page {
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    overflow-wrap: break-word;
+    text-wrap: balance;
+}
+
+/* Cabecera de página: cartela, titular y entrada */
+.page-header {
+    max-width: 52rem;
+    margin: 0.5rem 0 2rem;
+}
+
+.page-header-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.9rem;
+    margin-bottom: 0.9rem;
+}
+
+.page-intro {
+    margin: 0.75rem 0 0;
+    font-size: 1.1rem;
+}
+
+.page-lead {
+    max-width: 52rem;
+    margin: 0 0 1rem;
+    font-size: 1.05rem;
+}
+
+.page-intro a,
+.page-lead a,
+.more-links a {
+    color: var(--magenta-700);
+    font-weight: 700;
+}
+
+/* Secciones */
+.page-section {
+    margin-top: 2.5rem;
+}
+
+.section-title {
+    margin: 0 0 1rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 4px solid var(--ink-black);
+    font-size: 1.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-black);
+}
+
+/* Título de sección con resumen y botón al lado: la línea va bajo todo el conjunto */
+.section-title-row {
+    scroll-margin-top: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 4px solid var(--ink-black);
+}
+
+.section-title-row .section-title {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.section-subtitle {
+    margin: 1.25rem 0 0.6rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.more-links {
+    margin: 1.25rem 0 0;
+}
+
+/* Bloque de fecha */
+.date-block {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 3.4rem;
+    padding: 0.3rem 0 0.35rem;
+    border: 2px solid var(--ink-black);
+    border-radius: 0.45rem;
+    background: #fff;
+    color: var(--ink-black);
+    font-size: 0.72rem;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.date-block-weekday {
     color: var(--muted);
+}
+
+.date-block-day {
+    margin: 0.1rem 0;
+    font-size: 1.75rem;
+    letter-spacing: 0;
+}
+
+.date-block-lg {
+    width: 5.2rem;
+    padding: 0.5rem 0 0.55rem;
+    font-size: 0.95rem;
+}
+
+.date-block-lg .date-block-day {
+    font-size: 3rem;
+}
+
+/* Etiquetas de tipo y de estado */
+.type-tag,
+.status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+}
+
+.type-tag::before {
+    content: "";
+    width: 0.7em;
+    height: 0.7em;
+    background: var(--type-ink);
+}
+
+.status-tag {
+    padding: 0.2rem 0.55rem;
+    border: 2px solid currentColor;
+}
+
+.status-tag-alert {
+    border-color: #b3261e;
+    background: #b3261e;
+    color: #fff;
+}
+
+/* Chips: filtros, atajos y enlaces a provincias y tipos */
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.chip {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: baseline;
+    gap: 0.35rem;
+    padding: 0.3rem 0.85rem;
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.chip:hover,
+.chip:focus-visible {
+    border-color: var(--magenta-700);
+    color: var(--magenta-700);
+}
+
+.chip.active {
+    background: var(--magenta-700);
+    border-color: var(--magenta-700);
+    color: #fff;
+}
+
+/* Sin eventos próximos: el enlace sigue ahí, pero apagado */
+.chip.is-quiet {
+    background: transparent;
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.chip-count {
+    font-weight: 400;
+    opacity: 0.8;
+}
+
+/* Lista de eventos: una fila por evento con la franja de color de su tipo */
+.event-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.event-row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem 1rem 0.75rem 0.85rem;
+    border-left: 5px solid var(--type-ink);
+    border-bottom: 1px solid var(--border);
+}
+
+.event-row:last-child {
+    border-bottom: 0;
+}
+
+.event-row-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.event-row-title {
+    color: var(--ink);
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+}
+
+.event-row-title:hover,
+.event-row-title:focus-visible {
+    color: var(--magenta-700);
+    text-decoration: underline;
+}
+
+.event-row-meta {
+    font-size: 0.88rem;
+    color: var(--muted);
+}
+
+/* Eventos ya celebrados: bloque de fecha apagado */
+.event-row.is-past .date-block,
+.event-sheet.is-past .date-block {
+    border-color: var(--border);
+    color: var(--muted);
+}
+
+/* Tarjeta de evento (event-card.js) */
+.card.event-card {
+    gap: 0.6rem;
+    padding: 1rem 1rem 0.85rem;
+    border: 0;
+    border-left: 5px solid var(--type-ink);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card.event-card:hover {
+    box-shadow: var(--shadow-raised);
+    transform: translateY(-3px);
+}
+
+.event-card-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+}
+
+.event-card-content {
+    min-width: 0;
+}
+
+.event-card .card-title {
+    margin: 0.1rem 0 0.25rem;
+    color: var(--ink-black);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+/* El título lleva a la página del evento; el clic normal abre el modal */
+.event-card .event-title-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.event-card .event-title-link:hover,
+.event-card .event-title-link:focus-visible {
+    text-decoration: underline;
+}
+
+.event-card-when,
+.event-card-place {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.event-card-when {
+    font-weight: 700;
+}
+
+.event-card-place {
+    color: var(--muted);
+}
+
+.event-card-place i {
+    color: var(--magenta-700);
+}
+
+.event-card-description {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.event-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: auto;
+}
+
+/* Ficha de evento (event-sheet.js): página del evento, 404 y modal de detalles */
+.event-sheet {
+    padding: 1.5rem;
+    border-left: 8px solid var(--type-ink);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.event-sheet-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    margin: 0 0 0.9rem;
+}
+
+.event-sheet-when {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem 1.25rem;
+}
+
+.event-sheet-dates {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.event-sheet-dash {
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.event-sheet-time {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.event-sheet-time time {
+    color: var(--ink-black);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.past-notice {
+    margin: 1.25rem 0 0;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-alt);
+}
+
+.event-facts {
+    display: grid;
+    gap: 0.6rem 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    margin: 1.25rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+.event-facts dt {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.event-facts dd {
+    margin: 0;
+}
+
+.event-sheet .event-description {
+    max-width: 46rem;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.event-sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.5rem;
+}
+
+.event-sheet-updated {
+    margin: 1.25rem 0 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+@media (max-width: 575.98px) {
+    .event-sheet {
+        padding: 1.1rem 1rem;
+        border-left-width: 6px;
+    }
+
+    .event-sheet-actions .btn {
+        flex: 1 1 100%;
+    }
+}
+
+/* ==================================================================
+ * Portada (index.html)
+ * ================================================================== */
+
+/* Titular y buscador */
+.home-top .page-header {
+    margin-bottom: 1.25rem;
 }
 
 /* Formulario de búsqueda */
 .search-card {
     overflow: hidden;
-    border: 1px solid var(--border);
-    border-top: 5px solid var(--magenta-700);
-    border-radius: 0.8rem;
+    border: 0;
+    border-top: 4px solid var(--ink-black);
+    border-radius: 0 0 var(--radius) var(--radius);
     background-color: var(--surface);
     box-shadow: var(--shadow);
 }
@@ -250,6 +876,554 @@ header .lead {
     background-color: var(--navy-950);
     box-shadow: none;
 }
+
+/* Atajos de búsqueda */
+.quick-filters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.quick-filters::-webkit-scrollbar {
+    display: none;
+}
+
+.quick-filters-label {
+    flex: 0 0 auto;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+/* "Filtros" solo existe en móvil */
+.more-filters-toggle {
+    display: none;
+}
+
+/* Buscador compacto en móvil: nombre + provincia; mes y opciones avanzadas tras "Filtros" */
+@media (max-width: 575.98px) {
+    .home-top .page-intro {
+        display: none;
+    }
+
+    .search-card .card-body {
+        padding: 0.85rem;
+    }
+
+    .search-card #searchTab,
+    .search-card .optional-filter {
+        display: none;
+    }
+
+    .search-card.filters-open #searchTab,
+    .search-card.filters-open .optional-filter {
+        display: flex;
+    }
+
+    .search-card.filters-open .optional-filter {
+        display: block;
+    }
+
+    .search-card #search-form-basic {
+        margin-top: 0 !important;
+        --bs-gutter-y: 0.6rem;
+    }
+
+    .search-card.filters-open #search-form-basic {
+        margin-top: 0.75rem !important;
+    }
+
+    /* Etiquetas ocultas visualmente: el placeholder y "Cualquier provincia" ya lo dicen */
+    .search-card #search-form-basic .form-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .more-filters-toggle {
+        display: inline-block;
+    }
+
+    .search-card .clear-filters-button {
+        display: none;
+    }
+
+    .quick-filters {
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+    }
+}
+
+/*
+ * Agenda de la portada (esta semana / fin de semana): agenda impresa por días. Archivo condensada para los
+ * números de día, tintas de imprenta para el tipo de evento y cartela amarilla.
+ */
+.agenda {
+    --agenda-gap: 1.25rem;
+    margin: 1rem 0 2.5rem;
+    padding: 2rem 0 1.5rem;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+}
+
+.agenda-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.agenda-tabs {
+    display: inline-flex;
+    margin-left: auto;
+    border: 2px solid var(--ink-black);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.agenda-tab {
+    border: 0;
+    background: var(--surface);
+    color: var(--ink-black);
+    font-weight: 700;
+    padding: 0.35rem 0.9rem;
+}
+
+.agenda-tab + .agenda-tab {
+    border-left: 2px solid var(--ink-black);
+}
+
+.agenda-tab.active {
+    background: var(--ink-black);
+    color: #fff;
+}
+
+.agenda-filters {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    margin-bottom: 1.25rem;
+    scrollbar-width: thin;
+}
+
+/* Móvil: días apilados */
+.agenda-days {
+    display: grid;
+    gap: var(--agenda-gap);
+}
+
+/* Barra de días + flechas (solo escritorio, cuando los días no caben) */
+.agenda-nav {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.agenda-nav[hidden] {
+    display: none;
+}
+
+.agenda-arrow {
+    flex: 0 0 2.5rem;
+    border: 2px solid var(--ink-black);
+    border-radius: 0.55rem;
+    background: var(--surface);
+    color: var(--ink-black);
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+.agenda-arrow:hover:not(:disabled) {
+    background: var(--ink-black);
+    color: #fff;
+}
+
+.agenda-arrow:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.agenda-daybar {
+    flex: 1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0.4rem;
+}
+
+.agenda-daybtn {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.35rem;
+    border: 1.5px solid var(--border);
+    border-radius: 0.55rem;
+    background: var(--surface);
+    color: var(--muted);
+    padding: 0.35rem 0.5rem;
+    border-bottom-width: 4px;
+}
+
+.agenda-daybtn:hover {
+    border-color: var(--ink-black);
+}
+
+.agenda-daybtn.is-visible {
+    color: var(--ink-black);
+    border-bottom-color: var(--ink-yellow);
+    background: #fff;
+}
+
+.agenda-daybtn-name {
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+}
+
+.agenda-daybtn-number {
+    font-size: 1.35rem;
+    line-height: 1;
+}
+
+.agenda-daybtn-count {
+    font-size: 0.75rem;
+    font-weight: 700;
+    min-width: 1.4em;
+    padding: 0 0.3em;
+    border-radius: 999px;
+    background: var(--surface-alt);
+}
+
+.agenda-daybtn.is-visible .agenda-daybtn-count {
+    background: var(--ink-black);
+    color: #fff;
+}
+
+/* Escritorio: carrusel horizontal (2 días a la vista en tableta, 3 en PC) */
+@media (min-width: 768px) {
+    .agenda-days {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding-inline: 4px;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        /* espacio para que no se recorten las sombras */
+        padding: 4px 4px 14px;
+        margin: -4px -4px 0;
+    }
+
+    .agenda-days::-webkit-scrollbar {
+        display: none;
+    }
+
+    .agenda-day {
+        flex: 0 0 calc((100% - var(--agenda-gap)) / 2);
+        scroll-snap-align: start;
+    }
+}
+
+@media (min-width: 992px) {
+    .agenda-day {
+        flex-basis: calc((100% - 2 * var(--agenda-gap)) / 3);
+    }
+}
+
+.agenda-day {
+    background: var(--surface);
+    border-top: 4px solid var(--ink-black);
+    border-radius: 0 0 0.55rem 0.55rem;
+    box-shadow: var(--shadow);
+    padding: 0.9rem 1rem 1rem;
+}
+
+.agenda-day.is-today {
+    border-top-color: var(--ink-yellow);
+}
+
+.agenda-day-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+}
+
+.agenda-day-number {
+    font-size: 2.6rem;
+    color: var(--ink-black);
+}
+
+.agenda-day-name {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+.agenda-day.is-today .agenda-day-name {
+    background: var(--ink-yellow);
+    color: var(--ink-black);
+    padding: 0 0.35rem;
+}
+
+.agenda-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.agenda-item {
+    display: grid;
+    grid-template-columns: 4.6rem 1fr;
+    gap: 0.6rem;
+    padding: 0.55rem 0 0.55rem 0.6rem;
+    border-left: 4px solid var(--type-ink);
+    border-bottom: 1px solid var(--border);
+}
+
+.agenda-item:last-child {
+    border-bottom: 0;
+}
+
+.agenda-time {
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--muted);
+    padding-top: 0.1rem;
+}
+
+.agenda-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.agenda-title {
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    line-height: 1.25;
+}
+
+.agenda-title:hover,
+.agenda-title:focus-visible {
+    color: var(--magenta-700);
+    text-decoration: underline;
+}
+
+.agenda-meta {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.agenda-time.is-now {
+    color: var(--ink-magenta);
+}
+
+.agenda-more {
+    margin-top: 0.5rem;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--magenta-700);
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.agenda-item[hidden] {
+    display: none;
+}
+
+@media (max-width: 575.98px) {
+    .agenda-tabs {
+        margin-left: 0;
+    }
+}
+
+.agenda-none {
+    margin: 0;
+    color: var(--muted);
+}
+
+/* Mientras se ven resultados de búsqueda, la agenda se oculta */
+.agenda.is-suppressed {
+    display: none;
+}
+
+.events-summary {
+    margin: 0.15rem 0 0;
+    color: var(--muted);
+    font-weight: 700;
+}
+
+/* "Explora la agenda", justo antes del pie */
+.explore {
+    margin: 3rem 0 -3rem;
+    padding: 2rem 0 2.5rem;
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+}
+
+/* ==================================================================
+ * Páginas por provincia, comunidad y tipo (scripts/lib/hub-pages.mjs)
+ * ================================================================== */
+
+.hub-month + .hub-month {
+    margin-top: 1.5rem;
+}
+
+.month-title {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+}
+
+/* Índice de provincias: una columna por comunidad autónoma */
+.hub-communities {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+}
+
+.hub-community-title {
+    margin: 0 0 0.6rem;
+    padding-top: 0.5rem;
+    border-top: 4px solid var(--ink-black);
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.hub-community-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Las comunidades con página propia llevan una flecha: se ve que son enlaces */
+.hub-community-title a::after {
+    content: " ›";
+    color: var(--magenta-700);
+}
+
+.hub-community-title a:hover,
+.hub-community-title a:focus-visible {
+    color: var(--magenta-700);
+    text-decoration: underline;
+}
+
+/* Índice de tipos: una ficha por tipo con su color */
+.hub-types {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.hub-type {
+    padding: 1rem 1.1rem;
+    border-top: 5px solid var(--type-ink);
+    border-radius: 0 0 0.55rem 0.55rem;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.hub-type-title {
+    margin: 0 0 0.35rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.hub-type-title a {
+    color: var(--ink);
+}
+
+.hub-type-title a:hover,
+.hub-type-title a:focus-visible {
+    color: var(--magenta-700);
+}
+
+.hub-type-about {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+}
+
+/* Historial: eventos por año y los que se repiten */
+.hub-years {
+    display: grid;
+    gap: 0.4rem;
+    max-width: 36rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.hub-year {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr 6.5rem;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.hub-year-label {
+    color: var(--muted);
+}
+
+.hub-year-bar {
+    height: 0.75rem;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    overflow: hidden;
+}
+
+.hub-year-bar > span {
+    display: block;
+    height: 100%;
+    min-width: 2px;
+    border-radius: 999px;
+    background: var(--magenta-700);
+}
+
+.hub-year-n {
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.hub-recurring {
+    display: grid;
+    gap: 0.6rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.hub-recurring li {
+    display: flex;
+    flex-direction: column;
+    padding: 0.6rem 0.9rem;
+    border-left: 4px solid var(--ink-magenta);
+    border-radius: 0 0.45rem 0.45rem 0;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+/* ==================================================================
+ * Formularios, botones y modales (Bootstrap)
+ * ================================================================== */
 
 /* Campos de formulario (buscador y modales de subir/editar evento) */
 .form-label {
@@ -382,7 +1556,7 @@ header .lead {
     --bs-btn-disabled-border-color: #637085;
 }
 
-/* "Mostrar más" y "Añadir al calendario": amarillo de acento con texto oscuro */
+/* "Mostrar más" y "Editar": amarillo de acento con texto oscuro */
 .btn-success,
 .btn-warning {
     --bs-btn-color: var(--yellow-ink);
@@ -400,158 +1574,6 @@ header .lead {
     --bs-btn-disabled-border-color: var(--yellow-border);
 }
 
-/* "Cómo llegar" en el modal de detalles */
-.btn-info {
-    --bs-btn-color: #fff;
-    --bs-btn-bg: #237c9b;
-    --bs-btn-border-color: #1b6982;
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: #1b6982;
-    --bs-btn-hover-border-color: #155468;
-    --bs-btn-focus-shadow-rgb: 35, 124, 155;
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: #1b6982;
-    --bs-btn-active-border-color: #155468;
-    --bs-btn-disabled-color: #fff;
-    --bs-btn-disabled-bg: #237c9b;
-    --bs-btn-disabled-border-color: #1b6982;
-}
-
-/* Tarjetas de eventos (la clase h-100 ya iguala la altura en el grid) */
-.card.event-card {
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    background-color: var(--surface);
-    box-shadow: 0 4px 12px rgba(17, 29, 51, 0.05);
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.card.event-card:hover {
-    border-color: rgba(141, 61, 104, 0.45);
-    box-shadow: var(--shadow-raised);
-    transform: translateY(-4px);
-}
-
-.card.event-card .card-body {
-    padding: 1.35rem;
-}
-
-.card.event-card .card-title {
-    color: var(--navy-950);
-    font-size: 1.2rem;
-    font-weight: 700;
-    line-height: 1.25;
-}
-
-.card.event-card .card-text {
-    color: var(--muted);
-}
-
-.card.event-card .card-footer {
-    padding: 1rem 1.35rem;
-    border-top: 1px solid #e9edf2;
-    background-color: #fbfcfe;
-}
-
-.card.event-card .btn {
-    border-radius: 0.4rem;
-}
-
-.card.event-card .btn i {
-    margin-right: 0.25rem;
-}
-
-/* Descripción recortada que se despliega con "Mostrar más" */
-.card.event-card .event-description {
-    position: relative;
-    max-height: 80px;
-    overflow: hidden;
-    white-space: pre-wrap;
-}
-
-.card.event-card .event-description.expanded {
-    max-height: none;
-}
-
-.card.event-card .show-more {
-    color: var(--magenta-700);
-    cursor: pointer;
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.card.event-card .show-more:hover {
-    color: var(--magenta-800);
-    text-decoration: underline;
-}
-
-.event-card .share-event-btn {
-    margin-left: 0.5rem;
-}
-
-/*
- * Bloques auxiliares de versiones anteriores del buscador. Ahora mismo no los
- * usa ningún HTML ni JS; se mantienen con la paleta nueva por compatibilidad.
- */
-.advanced-search-section,
-.update-date-field,
-.province-loading {
-    border: 1px solid var(--border);
-    border-radius: 0.45rem;
-    background-color: var(--surface-alt);
-    color: var(--ink);
-}
-
-.advanced-search-section {
-    margin-top: 1rem;
-    padding: 1rem;
-}
-
-.update-date-field {
-    margin-top: 1rem;
-    padding: 0.75rem;
-}
-
-.province-loading {
-    opacity: 0.76;
-}
-
-.advanced-search-toggle {
-    cursor: pointer;
-    user-select: none;
-}
-
-.advanced-search-toggle:hover {
-    color: var(--magenta-700);
-}
-
-.province-list,
-.community-list {
-    max-height: 200px;
-    overflow-y: auto;
-    border: 1px solid var(--border);
-    border-radius: 0.45rem;
-    background-color: #fff;
-}
-
-.province-item,
-.community-item {
-    padding: 0.5rem 0.75rem;
-    cursor: pointer;
-    border-bottom: 1px solid #edf0f4;
-}
-
-.province-item:hover,
-.community-item:hover {
-    background-color: var(--pink-100);
-}
-
-.province-item:last-child,
-.community-item:last-child {
-    border-bottom: 0;
-}
-
 /*
  * Modales. El radio va por variables de Bootstrap para que la cabecera quede
  * redondeada sin usar overflow: hidden en .modal-content (recortaría contenido).
@@ -566,17 +1588,15 @@ header .lead {
     box-shadow: 0 24px 60px rgba(17, 29, 51, 0.22);
 }
 
-/* Cabecera oscura: modales cargados desde templates/ y modal de cookies */
-.custom-modal .modal-header,
-#cookieconsent3 .modal-header {
+/* Cabecera oscura */
+.custom-modal .modal-header {
     border: 0;
     border-bottom: 4px solid var(--yellow-400);
     background-color: var(--navy-950);
     color: #fff;
 }
 
-.custom-modal .modal-header a,
-#cookieconsent3 .modal-header a {
+.custom-modal .modal-header a {
     color: #ffe898;
 }
 
@@ -602,35 +1622,14 @@ header .lead {
     border-radius: 0.45rem;
 }
 
-/* Modal de detalles del evento */
-.event-modal .modal-body p {
-    margin-bottom: 0.5rem;
-    color: var(--ink);
+/* Detalles del evento: la ficha va directamente sobre el modal */
+.event-modal .modal-body {
+    padding: 0;
 }
 
-.event-modal .modal-body hr {
-    margin: 1rem 0;
-}
-
-.event-modal #modalEventDescription {
-    color: var(--muted);
-    white-space: pre-wrap;
-}
-
-.event-modal #modalEventMap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 200px;
-    overflow: hidden;
-    border-radius: 0.45rem;
-    background-color: var(--surface-alt);
-}
-
-.event-modal #modalEventMap::before {
-    color: var(--muted);
-    content: "Mapa del evento";
-    font-style: italic;
+.event-modal .event-sheet {
+    border-radius: 0;
+    box-shadow: none;
 }
 
 .modal-backdrop {
@@ -651,22 +1650,6 @@ body.modal-open {
     animation: slide-in 0.25s ease-out;
 }
 
-/* Estados de carga */
-.loading-spinner {
-    display: inline-block;
-    width: 20px;
-    height: 20px;
-    border: 3px solid rgba(141, 61, 104, 0.2);
-    border-top-color: var(--magenta-700);
-    border-radius: 50%;
-    animation: spin 0.9s linear infinite;
-}
-
-.search-loading {
-    opacity: 0.62;
-    pointer-events: none;
-}
-
 /* Modal de gráficas */
 #error-message {
     border-radius: 0.55rem;
@@ -677,111 +1660,7 @@ body.modal-open {
     box-shadow: var(--shadow);
 }
 
-/*
- * Footer. El HTML usa bg-primary y mt-5 (ambas con !important), así que el
- * selector necesita la clase para tener más especificidad que la utilidad.
- */
-footer.bg-primary {
-    margin-top: 4rem !important;
-    background-color: var(--navy-950) !important;
-    border-top: 3px solid var(--yellow-400);
-}
-
-footer a {
-    color: #ffe898;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.16em;
-}
-
-footer a:hover {
-    color: #fff;
-}
-
-/* Pie común (portada y páginas generadas): columnas de enlaces */
-.site-footer-cols {
-    display: grid;
-    gap: 1.5rem 2rem;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-    text-align: left;
-}
-
-.site-footer-about {
-    grid-column: span 1;
-    max-width: 20rem;
-}
-
-.site-footer-about p {
-    margin: 0 0 0.5rem;
-    color: #c9d2e0;
-    font-size: 0.9rem;
-}
-
-.site-footer .site-footer-brand {
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 800;
-    font-size: 1.3rem;
-    color: #fff;
-}
-
-.site-footer-title {
-    margin: 0 0 0.6rem;
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 800;
-    font-size: 0.85rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--yellow-400);
-}
-
-.site-footer ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.site-footer li {
-    margin-bottom: 0.4rem;
-}
-
-.site-footer a,
-.site-footer-button {
-    color: #fff;
-    text-decoration: none;
-}
-
-.site-footer a:hover,
-.site-footer a:focus-visible,
-.site-footer-button:hover,
-.site-footer-button:focus-visible {
-    color: #ffe898;
-    text-decoration: underline;
-}
-
-.site-footer-button {
-    border: 0;
-    background: none;
-    padding: 0;
-    font: inherit;
-    text-align: left;
-}
-
-.site-footer-updated {
-    margin: 1.5rem 0 0;
-    padding-top: 1rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.15);
-    font-size: 0.85rem;
-    color: #c9d2e0;
-}
-
 /* Animaciones */
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
 @keyframes slide-in {
     from {
         opacity: 0;
@@ -803,25 +1682,9 @@ footer a:hover {
     .alert {
         animation: none;
     }
-}
 
-/* Tablet y móvil */
-@media (max-width: 767px) {
-    /* !important para ganar al font-size inline del h1 en index.html */
-    header h1 {
-        font-size: 1.8rem !important;
-    }
-
-    header p {
-        font-size: 1rem;
-    }
-
-    .search-card .card-body {
-        padding: 1.1rem;
-    }
-
-    .card.event-card .card-title {
-        font-size: 1.1rem;
+    .agenda-days {
+        scroll-behavior: auto;
     }
 }
 
@@ -834,1134 +1697,4 @@ footer a:hover {
     .modal-xl {
         max-width: calc(100vw - 1rem);
     }
-
-    .search-card {
-        margin-bottom: 1rem;
-    }
-}
-
-/* Enlace del título de las tarjetas (lleva a la página del evento; el clic normal abre el modal) */
-.card.event-card .event-title-link {
-    color: inherit;
-    text-decoration: none;
-}
-
-.card.event-card .event-title-link:hover,
-.card.event-card .event-title-link:focus-visible {
-    text-decoration: underline;
-}
-
-/* Páginas generadas: cabecera con el menú de la portada (mismo azul y borde que .navbar) */
-header.site-header.bg-primary {
-    background-color: var(--navy-950) !important;
-    border-bottom: 3px solid var(--yellow-400);
-}
-
-.site-header .navbar-brand {
-    min-height: 44px;
-}
-
-.site-nav {
-    display: flex;
-    gap: 1.25rem;
-    overflow-x: auto;
-    white-space: nowrap;
-    scrollbar-width: none;
-}
-
-.site-nav a {
-    color: #fff;
-    font-weight: 700;
-    text-decoration: none;
-    padding: 0.35rem 0;
-}
-
-.site-nav a:hover,
-.site-nav a:focus-visible {
-    text-decoration: underline;
-}
-
-@media (max-width: 575.98px) {
-    .site-nav {
-        width: 100%;
-        gap: 1rem;
-    }
-}
-
-/* Banner de cookies de las páginas generadas */
-.cookie-banner {
-    position: fixed;
-    inset: auto 0 0 0;
-    z-index: 1050;
-    background: var(--navy-950);
-    color: #fff;
-}
-
-.cookie-banner a {
-    color: var(--yellow-400);
-}
-
-.cookie-banner[hidden] {
-    display: none;
-}
-
-/* Aviso de evento pasado en su página */
-.past-notice {
-    background: var(--surface-alt);
-    border: 1px solid var(--border);
-    border-radius: 0.55rem;
-    padding: 0.6rem 0.9rem;
-    color: var(--ink);
-}
-
-/*
- * Agenda de la portada (esta semana / fin de semana): agenda impresa por días. Archivo condensada para los
- * números de día, tintas de imprenta para el tipo de evento y cartela amarilla.
- */
-.agenda {
-    --ink-magenta: #ea1289;
-    --ink-cyan: #00a0dc;
-    --ink-yellow: #fbe269;
-    --ink-black: var(--navy-950);
-    --agenda-gap: 1.25rem;
-    margin: -1.5rem 0 2.5rem;
-    padding: 2rem 0 1.5rem;
-    background: var(--surface-alt);
-    border-bottom: 1px solid var(--border);
-}
-
-.agenda-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-    margin-bottom: 1rem;
-}
-
-.agenda-caption {
-    display: inline-block;
-    margin: 0;
-    padding: 0.3rem 0.75rem;
-    background: var(--ink-yellow);
-    color: var(--ink-black);
-    border: 2px solid var(--ink-black);
-    box-shadow: 3px 3px 0 var(--ink-black);
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-stretch: 75%;
-    font-variation-settings: "wdth" 75;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.agenda-range {
-    margin: 0;
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 62;
-    font-weight: 800;
-    font-size: clamp(1.6rem, 4vw, 2.2rem);
-    color: var(--ink-black);
-    line-height: 1;
-}
-
-.agenda-tabs {
-    display: inline-flex;
-    margin-left: auto;
-    border: 2px solid var(--ink-black);
-    border-radius: 999px;
-    overflow: hidden;
-}
-
-.agenda-tab {
-    border: 0;
-    background: var(--surface);
-    color: var(--ink-black);
-    font-weight: 700;
-    padding: 0.35rem 0.9rem;
-}
-
-.agenda-tab + .agenda-tab {
-    border-left: 2px solid var(--ink-black);
-}
-
-.agenda-tab.active {
-    background: var(--ink-black);
-    color: #fff;
-}
-
-.agenda-filters {
-    display: flex;
-    gap: 0.5rem;
-    overflow-x: auto;
-    padding-bottom: 0.25rem;
-    margin-bottom: 1.25rem;
-    scrollbar-width: thin;
-}
-
-.agenda-chip {
-    flex: 0 0 auto;
-    border: 1.5px solid var(--border);
-    background: var(--surface);
-    color: var(--ink);
-    border-radius: 999px;
-    padding: 0.3rem 0.8rem;
-    font-weight: 700;
-    font-size: 0.9rem;
-}
-
-.agenda-chip:hover {
-    border-color: var(--magenta-700);
-}
-
-.agenda-chip.active {
-    background: var(--magenta-700);
-    border-color: var(--magenta-700);
-    color: #fff;
-}
-
-.agenda-chip-count {
-    font-weight: 400;
-    opacity: 0.8;
-}
-
-/* Móvil: días apilados */
-.agenda-days {
-    display: grid;
-    gap: var(--agenda-gap);
-}
-
-/* Barra de días + flechas (solo escritorio, cuando los días no caben) */
-.agenda-nav {
-    display: flex;
-    align-items: stretch;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-}
-
-.agenda-nav[hidden] {
-    display: none;
-}
-
-.agenda-arrow {
-    flex: 0 0 2.5rem;
-    border: 2px solid var(--ink-black);
-    border-radius: 0.55rem;
-    background: var(--surface);
-    color: var(--ink-black);
-    font-size: 1.6rem;
-    line-height: 1;
-}
-
-.agenda-arrow:hover:not(:disabled) {
-    background: var(--ink-black);
-    color: #fff;
-}
-
-.agenda-arrow:disabled {
-    opacity: 0.3;
-    cursor: default;
-}
-
-.agenda-daybar {
-    flex: 1;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 0.4rem;
-}
-
-.agenda-daybtn {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 0.35rem;
-    border: 1.5px solid var(--border);
-    border-radius: 0.55rem;
-    background: var(--surface);
-    color: var(--muted);
-    padding: 0.35rem 0.5rem;
-    border-bottom-width: 4px;
-}
-
-.agenda-daybtn:hover {
-    border-color: var(--ink-black);
-}
-
-.agenda-daybtn.is-visible {
-    color: var(--ink-black);
-    border-bottom-color: var(--ink-yellow);
-    background: #fff;
-}
-
-.agenda-daybtn-name {
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 700;
-    text-transform: uppercase;
-    font-size: 0.8rem;
-    letter-spacing: 0.05em;
-}
-
-.agenda-daybtn-number {
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 62;
-    font-weight: 800;
-    font-size: 1.35rem;
-    line-height: 1;
-}
-
-.agenda-daybtn-count {
-    font-size: 0.75rem;
-    font-weight: 700;
-    min-width: 1.4em;
-    padding: 0 0.3em;
-    border-radius: 999px;
-    background: var(--surface-alt);
-}
-
-.agenda-daybtn.is-visible .agenda-daybtn-count {
-    background: var(--ink-black);
-    color: #fff;
-}
-
-/* Escritorio: carrusel horizontal (2 días a la vista en tableta, 3 en PC) */
-@media (min-width: 768px) {
-    .agenda-days {
-        display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        scroll-padding-inline: 4px;
-        scroll-behavior: smooth;
-        scrollbar-width: none;
-        /* espacio para que no se recorten las sombras */
-        padding: 4px 4px 14px;
-        margin: -4px -4px 0;
-    }
-
-    .agenda-days::-webkit-scrollbar {
-        display: none;
-    }
-
-    .agenda-day {
-        flex: 0 0 calc((100% - var(--agenda-gap)) / 2);
-        scroll-snap-align: start;
-    }
-}
-
-@media (min-width: 992px) {
-    .agenda-day {
-        flex-basis: calc((100% - 2 * var(--agenda-gap)) / 3);
-    }
-}
-
-.agenda-day {
-    background: var(--surface);
-    border-top: 4px solid var(--ink-black);
-    border-radius: 0 0 0.55rem 0.55rem;
-    box-shadow: var(--shadow);
-    padding: 0.9rem 1rem 1rem;
-}
-
-.agenda-day.is-today {
-    border-top-color: var(--ink-yellow);
-}
-
-.agenda-day-header {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    margin-bottom: 0.6rem;
-}
-
-.agenda-day-number {
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 62;
-    font-weight: 800;
-    font-size: 2.6rem;
-    line-height: 0.9;
-    color: var(--ink-black);
-}
-
-.agenda-day-name {
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-}
-
-.agenda-day.is-today .agenda-day-name {
-    background: var(--ink-yellow);
-    color: var(--ink-black);
-    padding: 0 0.35rem;
-}
-
-.agenda-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.agenda-item {
-    display: grid;
-    grid-template-columns: 4.6rem 1fr;
-    gap: 0.6rem;
-    padding: 0.55rem 0 0.55rem 0.6rem;
-    border-left: 4px solid var(--ink-black);
-    border-bottom: 1px solid var(--border);
-}
-
-.agenda-item:last-child {
-    border-bottom: 0;
-}
-
-.agenda-item.ink-magenta { border-left-color: var(--ink-magenta); }
-.agenda-item.ink-cyan { border-left-color: var(--ink-cyan); }
-.agenda-item.ink-yellow { border-left-color: var(--ink-yellow); }
-
-.agenda-time {
-    font-weight: 700;
-    font-size: 0.85rem;
-    color: var(--muted);
-    padding-top: 0.1rem;
-}
-
-.agenda-body {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.agenda-title {
-    font-weight: 700;
-    color: var(--ink);
-    text-decoration: none;
-    line-height: 1.25;
-}
-
-.agenda-title:hover,
-.agenda-title:focus-visible {
-    color: var(--magenta-700);
-    text-decoration: underline;
-}
-
-.agenda-meta {
-    font-size: 0.85rem;
-    color: var(--muted);
-}
-
-.agenda-time.is-now {
-    color: var(--ink-magenta);
-}
-
-.agenda-more {
-    margin-top: 0.5rem;
-    border: 0;
-    background: none;
-    padding: 0;
-    color: var(--magenta-700);
-    font-weight: 700;
-    text-decoration: underline;
-}
-
-.agenda-item[hidden] {
-    display: none;
-}
-
-@media (max-width: 575.98px) {
-    .agenda-tabs {
-        margin-left: 0;
-    }
-}
-
-.agenda-none {
-    margin: 0;
-    color: var(--muted);
-}
-
-/* Título de la lista de tarjetas */
-.events-heading {
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 62;
-    font-weight: 800;
-    font-size: clamp(1.4rem, 3vw, 1.8rem);
-    color: var(--navy-950);
-    margin: 0 0 1rem;
-}
-
-/* Mientras se ven resultados de búsqueda, la agenda se oculta */
-.agenda.is-suppressed {
-    display: none;
-}
-
-.events-heading-row {
-    scroll-margin-top: 0.75rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    margin-bottom: 1rem;
-}
-
-.events-heading-row .events-heading {
-    margin-bottom: 0.15rem;
-}
-
-.events-summary {
-    margin: 0;
-    color: var(--muted);
-    font-weight: 700;
-}
-
-
-/* Atajos de búsqueda */
-.quick-filters {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 1rem;
-    padding-top: 0.9rem;
-    border-top: 1px solid var(--border);
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.quick-filters::-webkit-scrollbar {
-    display: none;
-}
-
-.quick-filters-label {
-    flex: 0 0 auto;
-    font-weight: 700;
-    font-size: 0.85rem;
-    color: var(--muted);
-}
-
-.quick-filter {
-    flex: 0 0 auto;
-    border: 1.5px solid var(--border);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--ink);
-    padding: 0.3rem 0.85rem;
-    font-weight: 700;
-    font-size: 0.9rem;
-}
-
-.quick-filter:hover {
-    border-color: var(--magenta-700);
-    color: var(--magenta-700);
-}
-
-.quick-filter.active {
-    background: var(--magenta-700);
-    border-color: var(--magenta-700);
-    color: #fff;
-}
-
-/* "Filtros" solo existe en móvil */
-.more-filters-toggle {
-    display: none;
-}
-
-/* Buscador compacto en móvil: nombre + provincia; mes y opciones avanzadas tras "Filtros" */
-@media (max-width: 575.98px) {
-    header.bg-light {
-        padding-top: 1.25rem !important;
-        padding-bottom: 1rem !important;
-    }
-
-    header.bg-light h1 {
-        font-size: 1.45rem !important;
-        margin-bottom: 0.75rem;
-    }
-
-    header.bg-light .lead {
-        display: none;
-    }
-
-    header.bg-light .container.mb-5 {
-        margin-bottom: 0.5rem !important;
-    }
-
-    .search-card .card-body {
-        padding: 0.85rem;
-    }
-
-    .search-card #searchTab,
-    .search-card .optional-filter {
-        display: none;
-    }
-
-    .search-card.filters-open #searchTab,
-    .search-card.filters-open .optional-filter {
-        display: flex;
-    }
-
-    .search-card.filters-open .optional-filter {
-        display: block;
-    }
-
-    .search-card #search-form-basic {
-        margin-top: 0 !important;
-        --bs-gutter-y: 0.6rem;
-    }
-
-    .search-card.filters-open #search-form-basic {
-        margin-top: 0.75rem !important;
-    }
-
-    /* Etiquetas ocultas visualmente: el placeholder y "Cualquier provincia" ya lo dicen */
-    .search-card #search-form-basic .form-label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0 0 0 0);
-        white-space: nowrap;
-    }
-
-    .more-filters-toggle {
-        display: inline-block;
-    }
-
-    .search-card .clear-filters-button {
-        display: none;
-    }
-
-    .quick-filters {
-        margin-top: 0.75rem;
-        padding-top: 0.75rem;
-    }
-}
-
-/*
- * Tarjetas compactas (js/modules/event-card.js): mismo lenguaje que la agenda.
- * Franja de color por tipo, bloque de fecha y descripción recortada a dos líneas.
- */
-.card.event-card {
-    --ink-magenta: #ea1289;
-    --ink-cyan: #00a0dc;
-    --ink-yellow: #fbe269;
-    --ink-black: var(--navy-950);
-    border: 0;
-    border-left: 5px solid var(--ink-black);
-    border-radius: 0.55rem;
-    padding: 1rem 1rem 0.85rem;
-    gap: 0.6rem;
-}
-
-.card.event-card.ink-magenta { border-left-color: var(--ink-magenta); }
-.card.event-card.ink-cyan { border-left-color: var(--ink-cyan); }
-.card.event-card.ink-yellow { border-left-color: var(--ink-yellow); }
-
-.event-card-main {
-    display: flex;
-    gap: 0.85rem;
-    align-items: flex-start;
-}
-
-.event-card-date {
-    flex: 0 0 3.4rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 0.35rem 0 0.4rem;
-    border: 2px solid var(--navy-950);
-    border-radius: 0.45rem;
-    color: var(--navy-950);
-    line-height: 1;
-    background: #fff;
-}
-
-.event-card-weekday,
-.event-card-month {
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 700;
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
-.event-card-weekday {
-    color: var(--muted);
-}
-
-.event-card-day {
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 62;
-    font-weight: 800;
-    font-size: 1.85rem;
-    margin: 0.1rem 0;
-}
-
-.event-card-content {
-    min-width: 0;
-}
-
-.event-card-type {
-    display: inline-block;
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-    margin-bottom: 0.15rem;
-}
-
-.card.event-card .card-title {
-    font-size: 1.05rem;
-    margin: 0 0 0.25rem;
-}
-
-.event-card-when,
-.event-card-place {
-    margin: 0;
-    font-size: 0.9rem;
-    color: var(--ink);
-}
-
-.event-card-when {
-    font-weight: 700;
-}
-
-.event-card-place {
-    color: var(--muted);
-}
-
-.event-card-place i {
-    color: var(--magenta-700);
-}
-
-.event-card-description {
-    margin: 0;
-    font-size: 0.88rem;
-    color: var(--muted);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-.event-card-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: auto;
-}
-
-/*
- * Páginas por provincia y por tipo (scripts/lib/hub-pages.mjs) y bloque "Explora la agenda" de la portada.
- * Mismo lenguaje que la agenda: cartela amarilla, Archivo condensada y franja de color por tipo.
- */
-.hub-page,
-.explore {
-    --ink-magenta: #ea1289;
-    --ink-cyan: #00a0dc;
-    --ink-yellow: #fbe269;
-    --ink-black: var(--navy-950);
-}
-
-.hub-header {
-    max-width: 52rem;
-    margin: 0.5rem 0 2rem;
-}
-
-.hub-caption {
-    display: inline-block;
-    margin: 0;
-    padding: 0.3rem 0.75rem;
-    background: var(--ink-yellow);
-    color: var(--ink-black);
-    border: 2px solid var(--ink-black);
-    box-shadow: 3px 3px 0 var(--ink-black);
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.hub-heading {
-    margin: 0.9rem 0 0.75rem;
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 62;
-    font-weight: 800;
-    font-size: clamp(2rem, 6vw, 3.2rem);
-    line-height: 1;
-    color: var(--ink-black);
-}
-
-.hub-intro {
-    margin: 0;
-    font-size: 1.1rem;
-    color: var(--ink);
-}
-
-.hub-intro a,
-.hub-more-links a {
-    color: var(--magenta-700);
-    font-weight: 700;
-}
-
-.hub-section {
-    margin-top: 2.5rem;
-}
-
-.hub-section-title {
-    margin: 0 0 1rem;
-    padding-bottom: 0.35rem;
-    border-bottom: 4px solid var(--ink-black);
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 800;
-    font-size: 1.35rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--ink-black);
-}
-
-.hub-month + .hub-month {
-    margin-top: 1.5rem;
-}
-
-.hub-month-title {
-    margin: 0 0 0.5rem;
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 700;
-    font-size: 1rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-}
-
-.hub-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    background: var(--surface);
-    border-radius: 0.55rem;
-    box-shadow: var(--shadow);
-    overflow: hidden;
-}
-
-.hub-item {
-    display: grid;
-    grid-template-columns: 3.4rem 1fr;
-    gap: 0.9rem;
-    align-items: center;
-    padding: 0.75rem 1rem 0.75rem 0.85rem;
-    border-left: 5px solid var(--ink-black);
-    border-bottom: 1px solid var(--border);
-}
-
-.hub-item:last-child {
-    border-bottom: 0;
-}
-
-.hub-item.ink-magenta { border-left-color: var(--ink-magenta); }
-.hub-item.ink-cyan { border-left-color: var(--ink-cyan); }
-.hub-item.ink-yellow { border-left-color: var(--ink-yellow); }
-
-.hub-date {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 0.3rem 0 0.35rem;
-    border: 2px solid var(--navy-950);
-    border-radius: 0.45rem;
-    background: #fff;
-    color: var(--navy-950);
-    line-height: 1;
-}
-
-.hub-date-weekday,
-.hub-date-month {
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 700;
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
-.hub-date-weekday {
-    color: var(--muted);
-}
-
-.hub-date-day {
-    margin: 0.1rem 0;
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 62;
-    font-weight: 800;
-    font-size: 1.7rem;
-}
-
-/* Eventos ya celebrados: bloque de fecha apagado */
-.hub-list-past .hub-date {
-    border-color: var(--border);
-    color: var(--muted);
-}
-
-.hub-body {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.hub-title {
-    font-weight: 700;
-    color: var(--ink);
-    text-decoration: none;
-    line-height: 1.25;
-}
-
-.hub-title:hover,
-.hub-title:focus-visible {
-    color: var(--magenta-700);
-    text-decoration: underline;
-}
-
-.hub-meta {
-    font-size: 0.88rem;
-    color: var(--muted);
-}
-
-.hub-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.hub-chip {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.35rem;
-    border: 1.5px solid var(--border);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--ink);
-    padding: 0.3rem 0.85rem;
-    font-weight: 700;
-    font-size: 0.9rem;
-    text-decoration: none;
-}
-
-.hub-chip:hover,
-.hub-chip:focus-visible {
-    border-color: var(--magenta-700);
-    color: var(--magenta-700);
-}
-
-.hub-chip-count {
-    font-weight: 400;
-    opacity: 0.8;
-}
-
-/* Sin eventos próximos: el enlace sigue ahí, pero apagado */
-.hub-chip.is-quiet {
-    background: transparent;
-    color: var(--muted);
-    font-weight: 400;
-}
-
-.hub-more-title {
-    margin: 1.25rem 0 0.6rem;
-    font-size: 1rem;
-    font-weight: 700;
-}
-
-.hub-more-links {
-    margin: 1.5rem 0 0;
-}
-
-/* Índice de provincias: una columna por comunidad autónoma */
-.hub-communities {
-    display: grid;
-    gap: 1.5rem;
-    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-}
-
-.hub-community-title {
-    margin: 0 0 0.6rem;
-    padding-top: 0.5rem;
-    border-top: 4px solid var(--ink-black);
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 800;
-    font-size: 1rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-}
-
-.hub-community-title a {
-    color: inherit;
-    text-decoration: none;
-}
-
-/* Las comunidades con página propia llevan una flecha: se ve que son enlaces */
-.hub-community-title a::after {
-    content: " ›";
-    color: var(--magenta-700);
-}
-
-.hub-community-title a:hover,
-.hub-community-title a:focus-visible {
-    color: var(--magenta-700);
-    text-decoration: underline;
-}
-
-/* Índice de tipos: una ficha por tipo con su color */
-.hub-types {
-    display: grid;
-    gap: 1rem;
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.hub-type {
-    padding: 1rem 1.1rem;
-    border-top: 5px solid var(--ink-black);
-    border-radius: 0 0 0.55rem 0.55rem;
-    background: var(--surface);
-    box-shadow: var(--shadow);
-}
-
-.hub-type.ink-magenta { border-top-color: var(--ink-magenta); }
-.hub-type.ink-cyan { border-top-color: var(--ink-cyan); }
-.hub-type.ink-yellow { border-top-color: var(--ink-yellow); }
-
-.hub-type-title {
-    margin: 0 0 0.35rem;
-    font-size: 1.15rem;
-    font-weight: 800;
-}
-
-.hub-type-title a {
-    color: var(--ink);
-}
-
-.hub-type-title a:hover,
-.hub-type-title a:focus-visible {
-    color: var(--magenta-700);
-}
-
-.hub-type-about {
-    margin: 0;
-    font-size: 0.92rem;
-    color: var(--muted);
-}
-
-/* Portada: "Explora la agenda", justo antes del pie */
-.explore {
-    margin: 3rem 0 -3rem;
-    padding: 2rem 0 2.5rem;
-    background: var(--surface-alt);
-    border-top: 1px solid var(--border);
-}
-
-.explore-title {
-    margin: 0 0 1.25rem;
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 62;
-    font-weight: 800;
-    font-size: clamp(1.6rem, 4vw, 2.2rem);
-    line-height: 1;
-    color: var(--ink-black);
-}
-
-.explore-group + .explore-group {
-    margin-top: 1.25rem;
-}
-
-.explore-subtitle {
-    margin: 0 0 0.6rem;
-    font-size: 0.95rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-}
-
-/* Historial de una provincia (scripts/lib/hub-pages.mjs): eventos por año y los que se repiten */
-.hub-history-lead {
-    max-width: 52rem;
-    margin: 0 0 1rem;
-    font-size: 1.05rem;
-    color: var(--ink);
-}
-
-.hub-history-lead a {
-    color: var(--magenta-700);
-    font-weight: 700;
-}
-
-.hub-years {
-    display: grid;
-    gap: 0.4rem;
-    max-width: 36rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.hub-year {
-    display: grid;
-    grid-template-columns: 3.2rem 1fr 6.5rem;
-    gap: 0.75rem;
-    align-items: center;
-}
-
-.hub-year-label {
-    font-family: "Archivo", "Roboto", sans-serif;
-    font-variation-settings: "wdth" 75;
-    font-weight: 700;
-    color: var(--muted);
-}
-
-.hub-year-bar {
-    height: 0.75rem;
-    border-radius: 999px;
-    background: var(--surface-alt);
-    overflow: hidden;
-}
-
-.hub-year-bar > span {
-    display: block;
-    height: 100%;
-    min-width: 2px;
-    border-radius: 999px;
-    background: var(--magenta-700);
-}
-
-.hub-year-n {
-    font-size: 0.9rem;
-    color: var(--muted);
-}
-
-.hub-recurring {
-    display: grid;
-    gap: 0.6rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.hub-recurring li {
-    display: flex;
-    flex-direction: column;
-    padding: 0.6rem 0.9rem;
-    border-left: 4px solid var(--ink-magenta);
-    border-radius: 0 0.45rem 0.45rem 0;
-    background: var(--surface);
-    box-shadow: var(--shadow);
 }

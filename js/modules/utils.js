@@ -127,6 +127,11 @@ export class DateUtils {
         };
     }
 
+    /** Fecha de hoy en Madrid como "YYYY-MM-DD". */
+    static todayInMadrid(date = new Date()) {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.DATE_CONFIG.TIMEZONE }).format(date);
+    }
+
     static formatEventDate(startDate, endDate) {
         const start = this.parseDateTime(startDate);
         const end = this.parseDateTime(endDate) || start;

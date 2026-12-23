@@ -4,28 +4,11 @@
 //
 // Diseño compacto, con el mismo lenguaje que la agenda: bloque de fecha, franja de
 // color según el tipo, título, hora y lugar en dos líneas y la descripción recortada.
-import { CONFIG } from '../config.js';
-import { DateUtils } from './utils.js';
-import { escapeHTML, sanitizeHTML } from './sanitize.js';
-import { eventPath } from './slug.js';
-
-// Tintas de imprenta por tipo de evento (ver styles.css, .ink-*)
-const TYPE_INK = {
-    'Convención': 'magenta',
-    'Feria': 'magenta',
-    'Presentación': 'cyan',
-    'Firma': 'cyan',
-    'Exposición': 'yellow',
-    'Taller': 'yellow',
-    'Club de lectura': 'yellow'
-};
-
-export function typeInk(type) {
-    return TYPE_INK[type] || 'black';
-}
-
-const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const DAYS_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+import { CONFIG } from '../../config.js';
+import { DateUtils } from '../utils.js';
+import { escapeHTML, sanitizeHTML } from '../sanitize.js';
+import { eventPath } from '../slug.js';
+import { dateBlockHTML, typeInk, typeTagHTML } from './pieces.js';
 
 /**
  * HTML interior de una tarjeta (va dentro de un <div class="col">).
@@ -50,21 +33,15 @@ export function eventCardHTML(event, { isAdmin = false, DOMParserImpl, currentYe
     else if (allDay) when = 'Todo el día';
     else when = `${startTime} – ${endTime}`;
 
-    const weekday = start ? DAYS_SHORT[new Date(Date.UTC(start.year, start.month, start.day)).getUTCDay()] : '';
-    const monthText = start ? `${MONTHS_SHORT[start.month]}${start.year !== currentYear ? ` ${String(start.year).slice(2)}` : ''}` : '';
     const place = [event.city, event.province && event.province !== event.city ? event.province : '']
         .filter(Boolean).join(', ');
 
     return `
             <article class="${CONFIG.CSS_CLASSES.CARD} ink-${typeInk(event.type)}">
                 <div class="event-card-main">
-                    <div class="event-card-date" aria-hidden="true">
-                        <span class="event-card-weekday">${weekday}</span>
-                        <span class="event-card-day">${start ? start.day : ''}</span>
-                        <span class="event-card-month">${monthText}</span>
-                    </div>
+                    ${start ? dateBlockHTML(start, { currentYear }) : ''}
                     <div class="event-card-content">
-                        ${event.type ? `<span class="event-card-type">${escapeHTML(event.type)}</span>` : ''}
+                        ${typeTagHTML(event.type)}
                         <h3 class="card-title"><a href="${eventPath(event)}" class="event-title-link">${escapeHTML(event.summary)}</a></h3>
                         <p class="event-card-when">${multiDay ? '' : `<span class="visually-hidden">${escapeHTML(dateText)}, </span>`}${escapeHTML(when)}</p>
                         ${place ? `<p class="event-card-place"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> ${escapeHTML(place)}</p>` : ''}

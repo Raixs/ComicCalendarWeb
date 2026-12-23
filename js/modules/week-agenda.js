@@ -7,7 +7,7 @@ import { DateUtils } from './utils.js';
 import { EventsAPI, EventsRenderer } from './events.js';
 import { escapeHTML } from './sanitize.js';
 import { eventPath } from './slug.js';
-import { typeInk } from './event-card.js';
+import { countHTML, typeInk } from './components/pieces.js';
 
 const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const PROVINCE_KEY = 'agendaProvince';
@@ -177,8 +177,8 @@ export function agendaParts({ views, current, events, now, province = ALL }) {
     const chips = [[ALL, 'Toda España', inView.length],
         ...[...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name, n]) => [name, name, n])];
     const filters = inView.length ? chips.map(([value, label, n]) => `
-            <button type="button" class="agenda-chip${value === selected ? ' active' : ''}" data-province="${escapeHTML(value)}" aria-pressed="${value === selected}">
-                ${escapeHTML(label)} <span class="agenda-chip-count">${n}</span>
+            <button type="button" class="chip agenda-chip${value === selected ? ' active' : ''}" data-province="${escapeHTML(value)}" aria-pressed="${value === selected}">
+                ${escapeHTML(label)} ${countHTML(n)}
             </button>`).join('') : '';
 
     const visible = selected ? inView.filter((event) => event.province === selected) : inView;

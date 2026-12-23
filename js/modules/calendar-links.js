@@ -1,5 +1,5 @@
 // Fechas de evento en hora de Madrid y enlaces de calendario y mapa.
-// Lo usan el modal de la portada (navegador) y las páginas estáticas (scripts/lib/event-page.mjs).
+// Lo usan las piezas de js/modules/components/, en el navegador y en las páginas generadas.
 import { CONFIG } from '../config.js';
 import { DateUtils } from './utils.js';
 
